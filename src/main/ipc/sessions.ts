@@ -231,7 +231,7 @@ async function handleGetSessionDetail(
 
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
-    const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
+    const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, effectiveCliType);
 
     // Stat the JSONL file so we can fingerprint the cache entry.
     // Without this, a missed FileWatcher event leaves a stale cache entry
@@ -396,7 +396,7 @@ async function handleGetSessionMetrics(
     const safeSessionId = validatedSession.value!;
 
     // Try to get from cache first
-    const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
+    const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, effectiveCliType);
     const cached = dataCache.get(cacheKey);
 
     if (cached) {

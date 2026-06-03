@@ -85,7 +85,7 @@ export function decodePath(encodedName: string): string {
  * @param encodedName - The encoded directory name
  * @returns The project name
  */
-export function extractProjectName(encodedName: string, cwdHint?: string): string {
+export function extractProjectName(encodedName: string, cwdHint?: string, cliType?: CliType): string {
   // Prefer cwdHint (actual filesystem path) since decodePath is lossy for
   // paths containing dashes (e.g., "claude-devtools" → "claude/code/context").
   if (cwdHint) {
@@ -93,7 +93,19 @@ export function extractProjectName(encodedName: string, cwdHint?: string): strin
     const last = segments[segments.length - 1];
     if (last) return last;
   }
-  const decoded = decodePath(encodedName);
+  // For CodeAgent, use provider's decodePath for accurate decoding
+  const effectiveType = cliType ?? DEFAULT_CLI_TYPE;
+  let decoded: string;
+  if (effectiveType !== 'claude-code') {
+    try {
+      const provider = providerRegistry.get(effectiveType);
+      decoded = provider.decodePath ? provider.decodePath(encodedName) : decodePath(encodedName);
+    } catch {
+      decoded = decodePath(encodedName);
+    }
+  } else {
+    decoded = decodePath(encodedName);
+  }
   const segments = decoded.split('/').filter(Boolean);
   return segments[segments.length - 1] || encodedName;
 }
@@ -120,14 +132,27 @@ export function translateWslMountPath(posixPath: string): string {
 // =============================================================================
 
 /**
- * Validates if a directory name follows the Claude Code encoding pattern.
+ * Validates if a directory name follows the CLI provider's encoding pattern.
+ *
+ * For claude-code (default): validates Claude Code's dash-encoding regex.
+ * For codeagent: accepts any non-empty name without path separators,
+ * since CodeAgent's sanitizePath() may include hash suffixes that don't
+ * match the Claude Code regex.
  *
  * @param encodedName - The directory name to validate
+ * @param cliType - Optional CLI type (defaults to 'claude-code')
  * @returns true if valid, false otherwise
  */
-export function isValidEncodedPath(encodedName: string): boolean {
+export function isValidEncodedPath(encodedName: string, cliType?: CliType): boolean {
   if (!encodedName) {
     return false;
+  }
+
+  // CodeAgent: accept any non-empty name without path separators
+  const effectiveType = cliType ?? DEFAULT_CLI_TYPE;
+  if (effectiveType !== 'claude-code') {
+    // Reject names containing path separators or empty strings
+    return !/[/\\]/.test(encodedName);
   }
 
   // Support legacy Windows format: "C--Users-name-project"

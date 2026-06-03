@@ -353,6 +353,7 @@ export interface HttpServerAPI {
 export interface ElectronAPI {
   getAppVersion: () => Promise<string>;
   getProviders: () => Promise<ProviderInfo[]>;
+  clearProviderCaches: () => Promise<void>;
   getProjects: (cliType?: CliType) => Promise<Project[]>;
   getSessions: (projectId: string, cliType?: CliType) => Promise<Session[]>;
   getSessionsPaginated: (

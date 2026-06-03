@@ -209,15 +209,29 @@ export class DataCache {
 
   /**
    * Build a cache key from project and session IDs.
+   * When cliType is provided and not claude-code, prefixes the key to prevent
+   * cross-provider cache collisions.
    */
-  static buildKey(projectId: string, sessionId: string): string {
+  static buildKey(projectId: string, sessionId: string, cliType?: string): string {
+    if (cliType && cliType !== 'claude-code') {
+      return `${cliType}:${projectId}/${sessionId}`;
+    }
     return `${projectId}/${sessionId}`;
   }
 
   /**
    * Parse a cache key into project and session IDs.
    */
-  static parseKey(key: string): { projectId: string; sessionId: string } | null {
+  static parseKey(key: string): { projectId: string; sessionId: string; cliType?: string } | null {
+    // Handle cliType-prefixed keys: "cliType:projectId/sessionId"
+    const colonIdx = key.indexOf(':');
+    if (colonIdx !== -1) {
+      const afterColon = key.slice(colonIdx + 1);
+      const parts = afterColon.split('/');
+      if (parts.length !== 2) return null;
+      return { cliType: key.slice(0, colonIdx), projectId: parts[0], sessionId: parts[1] };
+    }
+    // Legacy format: "projectId/sessionId"
     const parts = key.split('/');
     if (parts.length !== 2) return null;
     return { projectId: parts[0], sessionId: parts[1] };

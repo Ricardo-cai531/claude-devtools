@@ -49,7 +49,7 @@ export class WorktreeGrouper {
    * @param projects - List of projects to group
    * @returns Promise resolving to RepositoryGroups sorted by most recent activity
    */
-  async groupByRepository(projects: Project[]): Promise<RepositoryGroup[]> {
+  async groupByRepository(projects: Project[], projectsDirOverride?: string): Promise<RepositoryGroup[]> {
     if (projects.length === 0) {
       return [];
     }
@@ -77,7 +77,8 @@ export class WorktreeGrouper {
     await Promise.all(
       projects.map(async (project) => {
         const baseDir = extractBaseDir(project.id);
-        const projectPath = path.join(this.projectsDir, baseDir);
+        const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
+        const projectPath = path.join(effectiveProjectsDir, baseDir);
         const sessionFilter = subprojectRegistry.getSessionFilter(project.id);
         const filteredSessions: string[] = [];
 

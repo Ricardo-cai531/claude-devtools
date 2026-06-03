@@ -219,3 +219,6 @@ export const FIND_SESSIONS_BY_PARTIAL_ID = 'find-sessions-by-partial-id';
 
 /** Get all registered CLI providers */
 export const GET_PROVIDERS = 'get-providers';
+
+/** Clear main-process caches when switching CLI providers */
+export const CLEAR_PROVIDER_CACHES = 'clear-provider-caches';

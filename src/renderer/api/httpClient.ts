@@ -190,6 +190,8 @@ export class HttpAPIClient implements ElectronAPI {
 
   getProviders = (): Promise<ProviderInfo[]> => this.get<ProviderInfo[]>('/api/providers');
 
+  clearProviderCaches = (): Promise<void> => this.post<void>('/api/clear-provider-caches');
+
   getProjects = (): Promise<Project[]> => this.get<Project[]>('/api/projects');
 
   getSessions = (projectId: string): Promise<Session[]> =>

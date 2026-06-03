@@ -48,7 +48,7 @@ import {
   registerUpdaterHandlers,
   removeUpdaterHandlers,
 } from './updater';
-import { registerUtilityHandlers, removeUtilityHandlers } from './utility';
+import { initializeUtilityHandlers, registerUtilityHandlers, removeUtilityHandlers } from './utility';
 import { registerValidationHandlers, removeValidationHandlers } from './validation';
 import { registerWindowHandlers, removeWindowHandlers } from './window';
 
@@ -81,6 +81,7 @@ export function initializeIpcHandlers(
   initializeSshHandlers(sshManager, registry, contextCallbacks.rewire);
   initializeContextHandlers(registry, contextCallbacks.rewire);
   initializeMemoryHandlers(registry);
+  initializeUtilityHandlers(registry);
   initializeConfigHandlers({
     onClaudeRootPathUpdated: contextCallbacks.onClaudeRootPathUpdated,
   });

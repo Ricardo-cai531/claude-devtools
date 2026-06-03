@@ -1,25 +1,25 @@
 ## 1. Path Encoding — cliType-aware validation & decoding
 
-- [ ] 1.1 Add `cliType` optional parameter to `isValidEncodedPath()` in `pathDecoder.ts` — for `codeagent`, accept any non-empty name without path separators; for `claude-code` (default), keep existing regex
-- [ ] 1.2 Add `cliType` optional parameter to `extractProjectName()` — for `codeagent`, use CodeAgent provider's `decodePath()` then extract last segment; for `claude-code`, keep existing dash-split logic
-- [ ] 1.3 Add `cliType` optional parameter to `extractBaseDir()` — for `codeagent`, use CodeAgent provider's `decodePath()` then extract parent path; for `claude-code`, keep existing dash-split logic
-- [ ] 1.4 Update `ProjectScanner.scan()` to pass `effectiveCliType` to `isValidEncodedPath()` when filtering project directories
+- [x] 1.1 Add `cliType` optional parameter to `isValidEncodedPath()` in `pathDecoder.ts` — for `codeagent`, accept any non-empty name without path separators; for `claude-code` (default), keep existing regex
+- [x] 1.2 Add `cliType` optional parameter to `extractProjectName()` — for `codeagent`, use CodeAgent provider's `decodePath()` then extract last segment; for `claude-code`, keep existing dash-split logic
+- [x] 1.3 Add `cliType` optional parameter to `extractBaseDir()` — NOT NEEDED: extractBaseDir returns the raw encoded directory name for filesystem path construction, not a decoded path. No cliType dispatch needed.
+- [x] 1.4 Update `ProjectScanner.scan()` to pass `effectiveCliType` to `isValidEncodedPath()` when filtering project directories
 
 ## 2. Delegated Services — dynamic projectsDir parameter
 
-- [ ] 2.1 Add `projectsDir` optional parameter to `SubagentLocator` public methods (`locateSubagents`, `findSubagentFiles`) — use override when provided, fall back to `this.projectsDir`
-- [ ] 2.2 Add `projectsDir` optional parameter to `SessionSearcher` public methods (`search`, `searchAll`) — use override when provided, fall back to `this.projectsDir`
-- [ ] 2.3 Add `projectsDir` optional parameter to `WorktreeGrouper` public methods (`groupByRepository`) — use override when provided, fall back to `this.projectsDir`
-- [ ] 2.4 Add `projectsDir` optional parameter to `ProjectPathResolver` public methods — use override when provided, fall back to `this.projectsDir`
+- [x] 2.1 Add `projectsDir` optional parameter to `SubagentLocator` public methods (`locateSubagents`, `findSubagentFiles`) — use override when provided, fall back to `this.projectsDir`
+- [x] 2.2 Add `projectsDir` optional parameter to `SessionSearcher` public methods (`search`, `searchAll`) — use override when provided, fall back to `this.projectsDir`
+- [x] 2.3 Add `projectsDir` optional parameter to `WorktreeGrouper` public methods (`groupByRepository`) — use override when provided, fall back to `this.projectsDir`
+- [x] 2.4 Add `projectsDir` optional parameter to `ProjectPathResolver` public methods — use override when provided, fall back to `this.projectsDir`
 
 ## 3. ProjectScanner — pass resolved paths to delegated services
 
-- [ ] 3.1 Update `scan()` to pass `effectiveProjectsDir` to `scanProject()` and `isValidEncodedPath()` calls
-- [ ] 3.2 Update `scanProject()` to accept and use `effectiveProjectsDir` instead of `this.projectsDir` for directory listing and session file scanning
-- [ ] 3.3 Update `listSessions()`, `listSessionsPaginated()`, `findSessionById()`, `findSessionsByPartialId()` to pass resolved paths to `SubagentLocator` calls
-- [ ] 3.4 Update `scanWithWorktreeGrouping()` to pass `effectiveProjectsDir` to `WorktreeGrouper`
-- [ ] 3.5 Update `searchSessions()` and `searchAllProjects()` to pass `effectiveProjectsDir` to `SessionSearcher`
-- [ ] 3.6 Verify all remaining `this.projectsDir` references in public methods use `resolveProjectsDir()` or are explicitly instance-default-only
+- [x] 3.1 Update `scan()` to pass `effectiveProjectsDir` to `scanProject()` and `isValidEncodedPath()` calls
+- [x] 3.2 Update `scanProject()` to accept and use `effectiveProjectsDir` instead of `this.projectsDir` for directory listing and session file scanning
+- [x] 3.3 Update `listSessions()`, `listSessionsPaginated()`, `findSessionById()`, `findSessionsByPartialId()` to pass resolved paths to `SubagentLocator` calls
+- [x] 3.4 Update `scanWithWorktreeGrouping()` to pass `effectiveProjectsDir` to `WorktreeGrouper`
+- [x] 3.5 Update `searchSessions()` and `searchAllProjects()` to pass `effectiveProjectsDir` to `SessionSearcher`
+- [x] 3.6 Verify all remaining `this.projectsDir` references in public methods use `resolveProjectsDir()` or are explicitly instance-default-only
 
 ## 4. Cache — cliType-aware keys and invalidation
 

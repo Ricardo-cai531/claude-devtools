@@ -170,14 +170,14 @@ export class ProjectScanner {
 
       // Filter to only directories with valid encoding pattern
       const projectDirs = entries.filter(
-        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name)
+        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name, effectiveCliType)
       );
 
       // Process each project directory (may return multiple projects per dir)
       const projectArrays = await this.collectFulfilledInBatches(
         projectDirs,
         this.fsProvider.type === 'ssh' ? 8 : 24,
-        async (dir) => this.scanProject(dir.name, effectiveProjectsDir)
+        async (dir) => this.scanProject(dir.name, effectiveProjectsDir, effectiveCliType)
       );
 
       // Flatten and sort by most recent
@@ -215,15 +215,18 @@ export class ProjectScanner {
    */
   async scanWithWorktreeGrouping(cliType?: CliType): Promise<RepositoryGroup[]> {
     try {
+      const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+      const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
+
       // 1. Scan all projects using existing logic
-      const projects = await this.scan();
+      const projects = await this.scan(effectiveCliType);
 
       if (projects.length === 0) {
         return [];
       }
 
-      // 2. Delegate to WorktreeGrouper
-      return this.worktreeGrouper.groupByRepository(projects);
+      // 2. Delegate to WorktreeGrouper with resolved projectsDir
+      return this.worktreeGrouper.groupByRepository(projects, effectiveProjectsDir);
     } catch (error) {
       logger.error('Error scanning with worktree grouping:', error);
       return [];
@@ -250,7 +253,7 @@ export class ProjectScanner {
    * Scans a single project directory and returns project metadata.
    * If sessions have different cwd values, splits into multiple projects.
    */
-  private async scanProject(encodedName: string, projectsDir?: string): Promise<Project[]> {
+  private async scanProject(encodedName: string, projectsDir?: string, cliType?: CliType): Promise<Project[]> {
     const effectiveProjectsDir = projectsDir ?? this.projectsDir;
     try {
       const projectPath = path.join(effectiveProjectsDir, encodedName);
@@ -308,7 +311,7 @@ export class ProjectScanner {
 
       // Group sessions by cwd
       const cwdGroups = new Map<string, SessionInfo[]>();
-      const baseName = extractProjectName(encodedName);
+      const baseName = extractProjectName(encodedName, undefined, cliType);
       const decodedFallback = baseName; // Used when cwd is null
 
       for (const info of sessionInfos) {
@@ -428,11 +431,11 @@ export class ProjectScanner {
 
     // For composite IDs, scan and find the matching subproject
     if (subprojectRegistry.isComposite(projectId)) {
-      const projects = await this.scanProject(baseDir, effectiveProjectsDir);
+      const projects = await this.scanProject(baseDir, effectiveProjectsDir, cliType);
       return projects.find((p) => p.id === projectId) ?? null;
     }
 
-    const projects = await this.scanProject(baseDir, effectiveProjectsDir);
+    const projects = await this.scanProject(baseDir, effectiveProjectsDir, cliType);
     return projects.find((p) => p.id === projectId) ?? projects[0] ?? null;
   }
 
@@ -500,7 +503,8 @@ export class ProjectScanner {
             decodedPath,
             prefetchedMtimeMs,
             prefetchedSize,
-            prefetchedBirthtimeMs
+            prefetchedBirthtimeMs,
+            cliType
           );
         })
       );
@@ -711,7 +715,8 @@ export class ProjectScanner {
               decodedPath,
               fileInfo.mtimeMs,
               fileInfo.size,
-              fileInfo.birthtimeMs
+              fileInfo.birthtimeMs,
+              cliType
             )
         );
         sessions.push(...builtSessions);
@@ -773,7 +778,8 @@ export class ProjectScanner {
     projectPath: string,
     prefetchedMtimeMs?: number,
     prefetchedSize?: number,
-    prefetchedBirthtimeMs?: number
+    prefetchedBirthtimeMs?: number,
+    cliType?: CliType
   ): Promise<Session> {
     const hasPrefetchedCoreStats =
       typeof prefetchedMtimeMs === 'number' && typeof prefetchedSize === 'number';
@@ -797,8 +803,9 @@ export class ProjectScanner {
     }
 
     // Check for subagents and load task list data in parallel
+    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : this.projectsDir;
     const [hasSubagents, todoData] = await Promise.all([
-      this.subagentLocator.hasSubagents(projectId, sessionId),
+      this.subagentLocator.hasSubagents(projectId, sessionId, effectiveProjectsDir),
       this.loadTodoData(sessionId),
     ]);
     const metadataLevel: SessionMetadataLevel = 'deep';
@@ -913,7 +920,8 @@ export class ProjectScanner {
     projectPath: string,
     prefetchedMtimeMs?: number,
     prefetchedSize?: number,
-    prefetchedBirthtimeMs?: number
+    prefetchedBirthtimeMs?: number,
+    cliType?: CliType
   ): Promise<Session> {
     if (metadataLevel === 'light') {
       return this.buildLightSessionMetadata(
@@ -935,7 +943,8 @@ export class ProjectScanner {
         projectPath,
         prefetchedMtimeMs,
         prefetchedSize,
-        prefetchedBirthtimeMs
+        prefetchedBirthtimeMs,
+        cliType
       );
     } catch (error) {
       // In SSH mode, never drop a visible session row due to transient deep-parse failures.
@@ -994,7 +1003,7 @@ export class ProjectScanner {
     const metadataLevel: SessionMetadataLevel =
       options?.metadataLevel ?? (this.fsProvider.type === 'ssh' ? 'light' : 'deep');
     const decodedPath = await this.resolveProjectPathForId(projectId);
-    return this.buildSessionForListing(metadataLevel, projectId, sessionId, filePath, decodedPath);
+    return this.buildSessionForListing(metadataLevel, projectId, sessionId, filePath, decodedPath, undefined, undefined, undefined, cliType);
   }
 
   // ===========================================================================
@@ -1093,16 +1102,18 @@ export class ProjectScanner {
   /**
    * Checks if a session has a subagents directory (async).
    */
-  async hasSubagents(projectId: string, sessionId: string): Promise<boolean> {
-    return this.subagentLocator.hasSubagents(projectId, sessionId);
+  async hasSubagents(projectId: string, sessionId: string, cliType?: CliType): Promise<boolean> {
+    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    return this.subagentLocator.hasSubagents(projectId, sessionId, effectiveProjectsDir);
   }
 
   /**
    * Lists all subagent files for a session from both NEW and OLD structures.
    * Returns NEW structure files first, then OLD structure files.
    */
-  async listSubagentFiles(projectId: string, sessionId: string): Promise<string[]> {
-    return this.subagentLocator.listSubagentFiles(projectId, sessionId);
+  async listSubagentFiles(projectId: string, sessionId: string, cliType?: CliType): Promise<string[]> {
+    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    return this.subagentLocator.listSubagentFiles(projectId, sessionId, effectiveProjectsDir);
   }
 
   // ===========================================================================
@@ -1130,6 +1141,14 @@ export class ProjectScanner {
    */
   getFileSystemProvider(): FileSystemProvider {
     return this.fsProvider;
+  }
+
+  /**
+   * Clear the search project cache.
+   * Called when switching CLI providers to ensure stale project lists are not reused.
+   */
+  clearSearchCache(): void {
+    this.searchProjectCache = null;
   }
 
   /**
@@ -1175,7 +1194,8 @@ export class ProjectScanner {
     maxResults: number = 50,
     cliType?: CliType
   ): Promise<SearchSessionsResult> {
-    return this.sessionSearcher.searchSessions(projectId, query, maxResults);
+    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    return this.sessionSearcher.searchSessions(projectId, query, maxResults, effectiveProjectsDir);
   }
 
   /**
@@ -1198,6 +1218,8 @@ export class ProjectScanner {
       }
 
       // Use cached project list to avoid re-scanning disk on every keystroke
+      const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+      const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
       let projects: Project[];
       if (
         this.searchProjectCache &&
@@ -1205,7 +1227,7 @@ export class ProjectScanner {
       ) {
         projects = this.searchProjectCache.projects;
       } else {
-        projects = await this.scan();
+        projects = await this.scan(effectiveCliType);
         this.searchProjectCache = { projects, timestamp: Date.now() };
       }
 
@@ -1220,7 +1242,7 @@ export class ProjectScanner {
       for (let i = 0; i < projects.length; i += searchBatchSize) {
         const batch = projects.slice(i, i + searchBatchSize);
         const batchResults = await Promise.allSettled(
-          batch.map((project) => this.sessionSearcher.searchSessions(project.id, query, maxResults))
+          batch.map((project) => this.sessionSearcher.searchSessions(project.id, query, maxResults, effectiveProjectsDir))
         );
 
         for (const result of batchResults) {
@@ -1483,16 +1505,18 @@ export class ProjectScanner {
    */
   private async resolveProjectPathForId(
     projectId: string,
-    sessionPaths?: string[]
+    sessionPaths?: string[],
+    cliType?: CliType
   ): Promise<string> {
     const registryCwd = subprojectRegistry.getCwd(projectId);
     if (registryCwd) {
       return registryCwd;
     }
     const baseDir = extractBaseDir(projectId);
+    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
     return this.projectPathResolver.resolveProjectPath(baseDir, {
       sessionPaths,
-    });
+    }, effectiveProjectsDir);
   }
 
   /**

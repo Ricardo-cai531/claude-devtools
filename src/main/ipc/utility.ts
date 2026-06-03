@@ -21,10 +21,21 @@ import {
 import { providerRegistry } from '../services/providers';
 
 import type { AgentConfig } from '@shared/types/api';
+import type { ServiceContextRegistry } from '../services';
 
 const logger = createLogger('IPC:utility');
 import { validateFilePath, validateOpenPath } from '../utils/pathValidation';
 import { countTokens } from '../utils/tokenizer';
+
+// Service registry - set via initialize
+let registry: ServiceContextRegistry;
+
+/**
+ * Initializes utility handlers with service registry.
+ */
+export function initializeUtilityHandlers(contextRegistry: ServiceContextRegistry): void {
+  registry = contextRegistry;
+}
 
 /**
  * Registers all utility-related IPC handlers.
@@ -32,6 +43,7 @@ import { countTokens } from '../utils/tokenizer';
 export function registerUtilityHandlers(ipcMain: IpcMain): void {
   ipcMain.handle('get-app-version', handleGetAppVersion);
   ipcMain.handle('get-providers', handleGetProviders);
+  ipcMain.handle('clear-provider-caches', handleClearProviderCaches);
   ipcMain.handle('shell:openPath', handleShellOpenPath);
   ipcMain.handle('shell:openExternal', handleShellOpenExternal);
   ipcMain.handle('read-claude-md-files', handleReadClaudeMdFiles);
@@ -53,6 +65,7 @@ export function removeUtilityHandlers(ipcMain: IpcMain): void {
   ipcMain.removeHandler('read-directory-claude-md');
   ipcMain.removeHandler('read-mentioned-file');
   ipcMain.removeHandler('read-agent-configs');
+  ipcMain.removeHandler('clear-provider-caches');
 
   logger.info('Utility handlers removed');
 }
@@ -75,6 +88,21 @@ function handleGetAppVersion(): string {
  */
 function handleGetProviders() {
   return providerRegistry.getProviderInfos();
+}
+
+/**
+ * Handler for 'clear-provider-caches' IPC call.
+ * Clears main-process caches (DataCache, searchProjectCache) when switching CLI providers.
+ */
+function handleClearProviderCaches() {
+  try {
+    const { projectScanner, dataCache } = registry.getActive();
+    dataCache.clear();
+    projectScanner.clearSearchCache();
+    logger.info('Provider caches cleared');
+  } catch (error) {
+    logger.error('Error clearing provider caches:', error);
+  }
 }
 
 /**

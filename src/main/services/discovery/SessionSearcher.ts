@@ -56,7 +56,8 @@ export class SessionSearcher {
   async searchSessions(
     projectId: string,
     query: string,
-    maxResults: number = 50
+    maxResults: number = 50,
+    projectsDirOverride?: string
   ): Promise<SearchSessionsResult> {
     const startedAt = Date.now();
     const results: SearchResult[] = [];
@@ -72,7 +73,8 @@ export class SessionSearcher {
 
     try {
       const baseDir = extractBaseDir(projectId);
-      const projectPath = path.join(this.projectsDir, baseDir);
+      const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
+      const projectPath = path.join(effectiveProjectsDir, baseDir);
       const sessionFilter = subprojectRegistry.getSessionFilter(projectId);
 
       if (!(await this.fsProvider.exists(projectPath))) {
