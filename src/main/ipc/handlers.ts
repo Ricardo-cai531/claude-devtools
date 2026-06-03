@@ -48,7 +48,11 @@ import {
   registerUpdaterHandlers,
   removeUpdaterHandlers,
 } from './updater';
-import { initializeUtilityHandlers, registerUtilityHandlers, removeUtilityHandlers } from './utility';
+import {
+  initializeUtilityHandlers,
+  registerUtilityHandlers,
+  removeUtilityHandlers,
+} from './utility';
 import { registerValidationHandlers, removeValidationHandlers } from './validation';
 import { registerWindowHandlers, removeWindowHandlers } from './window';
 

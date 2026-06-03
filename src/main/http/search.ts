@@ -15,6 +15,7 @@ import {
   validateSessionId,
 } from '../ipc/guards';
 
+import { extractCliType } from './cliTypeHelpers';
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
 
@@ -45,7 +46,8 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
       const result = await services.projectScanner.searchSessions(
         validatedProject.value!,
         validatedQuery.value!,
-        maxResults
+        maxResults,
+        extractCliType(request)
       );
       return result;
     } catch (error) {
@@ -73,7 +75,8 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
 
       const result = await services.projectScanner.searchAllProjects(
         validatedQuery.value!,
-        maxResults
+        maxResults,
+        extractCliType(request)
       );
       return result;
     } catch (error) {
@@ -92,7 +95,7 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false };
       }
 
-      return await services.projectScanner.findSessionById(validated.value!);
+      return await services.projectScanner.findSessionById(validated.value!, extractCliType(request));
     } catch (error) {
       logger.error(`Error in GET locate session ${request.params.sessionId}:`, error);
       return { found: false };
@@ -109,7 +112,7 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false, results: [] };
       }
 
-      return await services.projectScanner.findSessionsByPartialId(fragment);
+      return await services.projectScanner.findSessionsByPartialId(fragment, extractCliType(request));
     } catch (error) {
       logger.error(`Error in GET search-by-id ${request.params.fragment}:`, error);
       return { found: false, results: [] };

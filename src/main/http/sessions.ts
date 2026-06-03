@@ -15,6 +15,7 @@ import { createLogger } from '@shared/utils/logger';
 import { coercePageLimit, validateProjectId, validateSessionId } from '../ipc/guards';
 import { DataCache } from '../services';
 
+import { extractCliType } from './cliTypeHelpers';
 import type { SessionsByIdsOptions, SessionsPaginationOptions } from '../types';
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
@@ -33,7 +34,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return [];
         }
 
-        const sessions = await services.projectScanner.listSessions(validated.value!);
+        const sessions = await services.projectScanner.listSessions(validated.value!, extractCliType(request));
         return sessions;
       } catch (error) {
         logger.error(`Error in GET sessions for ${request.params.projectId}:`, error);
@@ -75,7 +76,8 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
         validated.value!,
         cursor,
         limit,
-        options
+        options,
+        extractCliType(request)
       );
       return result;
     } catch (error) {
@@ -101,6 +103,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return [];
         }
         const { metadataLevel } = request.body as SessionsByIdsOptions;
+        const cliType = extractCliType(request);
 
         // Cap at 50 IDs
         const capped = sessionIds.slice(0, 50);
@@ -124,7 +127,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           validIds.map((id) =>
             services.projectScanner.getSessionWithOptions(validated.value!, id, {
               metadataLevel: effectiveMetadataLevel,
-            })
+            }, cliType)
           )
         );
 
@@ -152,7 +155,8 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
-        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
+        const cliType = extractCliType(request);
+        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
 
         // Check cache first
         let sessionDetail = services.dataCache.get(cacheKey);
@@ -167,7 +171,8 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           safeSessionId,
           {
             metadataLevel: fsType === 'ssh' ? 'light' : 'deep',
-          }
+          },
+          cliType
         );
         if (!session) {
           logger.error(`Session not found: ${safeSessionId}`);
@@ -226,10 +231,12 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        const cliType = extractCliType(request);
 
         const parsedSession = await services.sessionParser.parseSession(
           safeProjectId,
-          safeSessionId
+          safeSessionId,
+          cliType
         );
 
         const subagents = await services.subagentResolver.resolveSubagents(
@@ -264,9 +271,10 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        const cliType = extractCliType(request);
 
         // Try cache first
-        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
+        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
         const cached = services.dataCache.get(cacheKey);
         if (cached) {
           return cached.metrics;
@@ -300,13 +308,17 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
-        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId);
+        const cliType = extractCliType(request);
+        const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
 
         // Try cache first for session detail
         let detail = services.dataCache.get(cacheKey);
 
         if (!detail) {
-          const session = await services.projectScanner.getSession(safeProjectId, safeSessionId);
+          const fsType = services.projectScanner.getFileSystemProvider().type;
+          const session = await services.projectScanner.getSessionWithOptions(safeProjectId, safeSessionId, {
+            metadataLevel: fsType === 'ssh' ? 'light' : 'deep',
+          }, cliType);
           if (!session) return null;
 
           const parsedSession = await services.sessionParser.parseSession(

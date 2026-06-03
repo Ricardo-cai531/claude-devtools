@@ -253,7 +253,11 @@ export class ProjectScanner {
    * Scans a single project directory and returns project metadata.
    * If sessions have different cwd values, splits into multiple projects.
    */
-  private async scanProject(encodedName: string, projectsDir?: string, cliType?: CliType): Promise<Project[]> {
+  private async scanProject(
+    encodedName: string,
+    projectsDir?: string,
+    cliType?: CliType
+  ): Promise<Project[]> {
     const effectiveProjectsDir = projectsDir ?? this.projectsDir;
     try {
       const projectPath = path.join(effectiveProjectsDir, encodedName);
@@ -1003,7 +1007,17 @@ export class ProjectScanner {
     const metadataLevel: SessionMetadataLevel =
       options?.metadataLevel ?? (this.fsProvider.type === 'ssh' ? 'light' : 'deep');
     const decodedPath = await this.resolveProjectPathForId(projectId);
-    return this.buildSessionForListing(metadataLevel, projectId, sessionId, filePath, decodedPath, undefined, undefined, undefined, cliType);
+    return this.buildSessionForListing(
+      metadataLevel,
+      projectId,
+      sessionId,
+      filePath,
+      decodedPath,
+      undefined,
+      undefined,
+      undefined,
+      cliType
+    );
   }
 
   // ===========================================================================
@@ -1111,7 +1125,11 @@ export class ProjectScanner {
    * Lists all subagent files for a session from both NEW and OLD structures.
    * Returns NEW structure files first, then OLD structure files.
    */
-  async listSubagentFiles(projectId: string, sessionId: string, cliType?: CliType): Promise<string[]> {
+  async listSubagentFiles(
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ): Promise<string[]> {
     const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
     return this.subagentLocator.listSubagentFiles(projectId, sessionId, effectiveProjectsDir);
   }
@@ -1242,7 +1260,9 @@ export class ProjectScanner {
       for (let i = 0; i < projects.length; i += searchBatchSize) {
         const batch = projects.slice(i, i + searchBatchSize);
         const batchResults = await Promise.allSettled(
-          batch.map((project) => this.sessionSearcher.searchSessions(project.id, query, maxResults, effectiveProjectsDir))
+          batch.map((project) =>
+            this.sessionSearcher.searchSessions(project.id, query, maxResults, effectiveProjectsDir)
+          )
         );
 
         for (const result of batchResults) {
@@ -1514,9 +1534,13 @@ export class ProjectScanner {
     }
     const baseDir = extractBaseDir(projectId);
     const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
-    return this.projectPathResolver.resolveProjectPath(baseDir, {
-      sessionPaths,
-    }, effectiveProjectsDir);
+    return this.projectPathResolver.resolveProjectPath(
+      baseDir,
+      {
+        sessionPaths,
+      },
+      effectiveProjectsDir
+    );
   }
 
   /**

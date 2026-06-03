@@ -105,8 +105,14 @@ export class ProjectPathResolver {
     this.projectPathCache.clear();
   }
 
-  private async listSessionPaths(projectId: string, projectsDirOverride?: string): Promise<string[]> {
-    const projectDir = path.join(projectsDirOverride ?? this.projectsDir, extractBaseDir(projectId));
+  private async listSessionPaths(
+    projectId: string,
+    projectsDirOverride?: string
+  ): Promise<string[]> {
+    const projectDir = path.join(
+      projectsDirOverride ?? this.projectsDir,
+      extractBaseDir(projectId)
+    );
     if (!(await this.fsProvider.exists(projectDir))) {
       return [];
     }

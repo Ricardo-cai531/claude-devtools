@@ -75,8 +75,7 @@ describe('cliSlice', () => {
     (window as any).electronAPI.getProviders =
       mockAPI.getProviders ?? vi.fn().mockResolvedValue([]);
     // Add clearProviderCaches to the mock
-    (window as any).electronAPI.clearProviderCaches =
-      vi.fn().mockResolvedValue(undefined);
+    (window as any).electronAPI.clearProviderCaches = vi.fn().mockResolvedValue(undefined);
   });
 
   afterEach(() => {

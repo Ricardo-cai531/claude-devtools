@@ -46,9 +46,17 @@ export class SubagentLocator {
    * @param sessionId - The session ID
    * @returns Promise resolving to true if subagents exist
    */
-  async hasSubagents(projectId: string, sessionId: string, projectsDirOverride?: string): Promise<boolean> {
+  async hasSubagents(
+    projectId: string,
+    sessionId: string,
+    projectsDirOverride?: string
+  ): Promise<boolean> {
     // Check NEW structure: {projectId}/{sessionId}/subagents/
-    const newSubagentsPath = buildSubagentsPath(projectsDirOverride ?? this.projectsDir, projectId, sessionId);
+    const newSubagentsPath = buildSubagentsPath(
+      projectsDirOverride ?? this.projectsDir,
+      projectId,
+      sessionId
+    );
     if (await this.fsProvider.exists(newSubagentsPath)) {
       try {
         const entries = await this.fsProvider.readdir(newSubagentsPath);
@@ -96,7 +104,11 @@ export class SubagentLocator {
    * @param projectsDirOverride - Optional override for the projects directory
    * @returns Promise resolving to array of file paths
    */
-  async listSubagentFiles(projectId: string, sessionId: string, projectsDirOverride?: string): Promise<string[]> {
+  async listSubagentFiles(
+    projectId: string,
+    sessionId: string,
+    projectsDirOverride?: string
+  ): Promise<string[]> {
     const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
     const allFiles: string[] = [];
 
@@ -127,7 +139,11 @@ export class SubagentLocator {
     // CodeAgent: scan remote-agents/ directory
     if (this.cliType === 'codeagent') {
       try {
-        const remoteAgentsPath = this.getRemoteAgentsPath(projectId, sessionId, effectiveProjectsDir);
+        const remoteAgentsPath = this.getRemoteAgentsPath(
+          projectId,
+          sessionId,
+          effectiveProjectsDir
+        );
         if (await this.fsProvider.exists(remoteAgentsPath)) {
           const entries = await this.fsProvider.readdir(remoteAgentsPath);
           const remoteFiles = entries
@@ -143,7 +159,11 @@ export class SubagentLocator {
     try {
       // Scan OLD structure: {projectId}/agent-*.jsonl
       // Must filter by sessionId since all sessions share the same project root
-      const oldFiles = await this.getProjectRootSubagentFiles(projectId, sessionId, effectiveProjectsDir);
+      const oldFiles = await this.getProjectRootSubagentFiles(
+        projectId,
+        sessionId,
+        effectiveProjectsDir
+      );
       allFiles.push(...oldFiles);
     } catch (error) {
       logger.error(`Error scanning OLD subagent structure for project ${projectId}:`, error);
@@ -191,9 +211,16 @@ export class SubagentLocator {
    * @param sessionId - The session ID
    * @returns Promise resolving to array of file paths
    */
-  async getProjectRootSubagentFiles(projectId: string, sessionId: string, projectsDirOverride?: string): Promise<string[]> {
+  async getProjectRootSubagentFiles(
+    projectId: string,
+    sessionId: string,
+    projectsDirOverride?: string
+  ): Promise<string[]> {
     try {
-      const projectPath = path.join(projectsDirOverride ?? this.projectsDir, extractBaseDir(projectId));
+      const projectPath = path.join(
+        projectsDirOverride ?? this.projectsDir,
+        extractBaseDir(projectId)
+      );
 
       if (!(await this.fsProvider.exists(projectPath))) {
         return [];

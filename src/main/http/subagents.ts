@@ -9,6 +9,7 @@ import { createLogger } from '@shared/utils/logger';
 
 import { validateProjectId, validateSessionId, validateSubagentId } from '../ipc/guards';
 
+import { extractCliType } from './cliTypeHelpers';
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
 
@@ -37,6 +38,7 @@ export function registerSubagentRoutes(app: FastifyInstance, services: HttpServi
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
         const safeSubagentId = validatedSubagent.value!;
+        const cliType = extractCliType(request);
 
         const cacheKey = `subagent-${safeProjectId}-${safeSessionId}-${safeSubagentId}`;
 
@@ -56,7 +58,8 @@ export function registerSubagentRoutes(app: FastifyInstance, services: HttpServi
           services.sessionParser,
           services.subagentResolver,
           fsProvider,
-          projectsDir
+          projectsDir,
+          cliType
         );
 
         if (!builtDetail) {

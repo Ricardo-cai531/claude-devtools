@@ -85,7 +85,11 @@ export function decodePath(encodedName: string): string {
  * @param encodedName - The encoded directory name
  * @returns The project name
  */
-export function extractProjectName(encodedName: string, cwdHint?: string, cliType?: CliType): string {
+export function extractProjectName(
+  encodedName: string,
+  cwdHint?: string,
+  cliType?: CliType
+): string {
   // Prefer cwdHint (actual filesystem path) since decodePath is lossy for
   // paths containing dashes (e.g., "claude-devtools" → "claude/code/context").
   if (cwdHint) {

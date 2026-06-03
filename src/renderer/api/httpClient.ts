@@ -206,7 +206,9 @@ export class HttpAPIClient implements ElectronAPI {
     this.get<Project[]>(this.withCliType('/api/projects', cliType));
 
   getSessions = (projectId: string, cliType?: CliType): Promise<Session[]> =>
-    this.get<Session[]>(this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions`, cliType));
+    this.get<Session[]>(
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions`, cliType)
+    );
 
   getSessionsPaginated = (
     projectId: string,
@@ -241,33 +243,64 @@ export class HttpAPIClient implements ElectronAPI {
     );
   };
 
-  searchAllProjects = (query: string, maxResults?: number, cliType?: CliType): Promise<SearchSessionsResult> => {
+  searchAllProjects = (
+    query: string,
+    maxResults?: number,
+    cliType?: CliType
+  ): Promise<SearchSessionsResult> => {
     const params = new URLSearchParams({ q: query });
     if (maxResults) params.set('maxResults', String(maxResults));
     return this.get<SearchSessionsResult>(this.withCliType(`/api/search?${params}`, cliType));
   };
 
   findSessionById = (sessionId: string, cliType?: CliType): Promise<FindSessionByIdResult> =>
-    this.get<FindSessionByIdResult>(this.withCliType(`/api/sessions/${encodeURIComponent(sessionId)}/locate`, cliType));
+    this.get<FindSessionByIdResult>(
+      this.withCliType(`/api/sessions/${encodeURIComponent(sessionId)}/locate`, cliType)
+    );
 
-  findSessionsByPartialId = (fragment: string, cliType?: CliType): Promise<FindSessionsByPartialIdResult> =>
+  findSessionsByPartialId = (
+    fragment: string,
+    cliType?: CliType
+  ): Promise<FindSessionsByPartialIdResult> =>
     this.get<FindSessionsByPartialIdResult>(
       this.withCliType(`/api/sessions/search-by-id/${encodeURIComponent(fragment)}`, cliType)
     );
 
-  getSessionDetail = (projectId: string, sessionId: string, knownFingerprint?: string, cliType?: CliType): Promise<SessionDetail | null> =>
+  getSessionDetail = (
+    projectId: string,
+    sessionId: string,
+    knownFingerprint?: string,
+    cliType?: CliType
+  ): Promise<SessionDetail | null> =>
     this.get<SessionDetail | null>(
-      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}`, cliType)
+      this.withCliType(
+        `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}`,
+        cliType
+      )
     );
 
-  getSessionMetrics = (projectId: string, sessionId: string, cliType?: CliType): Promise<SessionMetrics | null> =>
+  getSessionMetrics = (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ): Promise<SessionMetrics | null> =>
     this.get<SessionMetrics | null>(
-      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/metrics`, cliType)
+      this.withCliType(
+        `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/metrics`,
+        cliType
+      )
     );
 
-  getWaterfallData = (projectId: string, sessionId: string, cliType?: CliType): Promise<WaterfallData | null> =>
+  getWaterfallData = (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ): Promise<WaterfallData | null> =>
     this.get<WaterfallData | null>(
-      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/waterfall`, cliType)
+      this.withCliType(
+        `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/waterfall`,
+        cliType
+      )
     );
 
   getSubagentDetail = (
@@ -277,12 +310,22 @@ export class HttpAPIClient implements ElectronAPI {
     cliType?: CliType
   ): Promise<SubagentDetail | null> =>
     this.get<SubagentDetail | null>(
-      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/subagents/${encodeURIComponent(subagentId)}`, cliType)
+      this.withCliType(
+        `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/subagents/${encodeURIComponent(subagentId)}`,
+        cliType
+      )
     );
 
-  getSessionGroups = (projectId: string, sessionId: string, cliType?: CliType): Promise<ConversationGroup[]> =>
+  getSessionGroups = (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ): Promise<ConversationGroup[]> =>
     this.get<ConversationGroup[]>(
-      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/groups`, cliType)
+      this.withCliType(
+        `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/groups`,
+        cliType
+      )
     );
 
   getSessionsByIds = (
@@ -291,10 +334,13 @@ export class HttpAPIClient implements ElectronAPI {
     options?: SessionsByIdsOptions,
     cliType?: CliType
   ): Promise<Session[]> =>
-    this.post<Session[]>(this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions-by-ids`, cliType), {
-      sessionIds,
-      metadataLevel: options?.metadataLevel,
-    });
+    this.post<Session[]>(
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions-by-ids`, cliType),
+      {
+        sessionIds,
+        metadataLevel: options?.metadataLevel,
+      }
+    );
 
   // ---------------------------------------------------------------------------
   // Repository grouping
@@ -304,7 +350,9 @@ export class HttpAPIClient implements ElectronAPI {
     this.get<RepositoryGroup[]>(this.withCliType('/api/repository-groups', cliType));
 
   getWorktreeSessions = (worktreeId: string, cliType?: CliType): Promise<Session[]> =>
-    this.get<Session[]>(this.withCliType(`/api/worktrees/${encodeURIComponent(worktreeId)}/sessions`, cliType));
+    this.get<Session[]>(
+      this.withCliType(`/api/worktrees/${encodeURIComponent(worktreeId)}/sessions`, cliType)
+    );
 
   // ---------------------------------------------------------------------------
   // Validation
