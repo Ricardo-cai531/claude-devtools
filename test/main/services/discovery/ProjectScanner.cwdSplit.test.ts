@@ -50,13 +50,10 @@ describe('ProjectScanner cwd split logic', () => {
     // Session WITHOUT cwd (older format)
     fs.writeFileSync(
       path.join(projectDir, 'session-no-cwd.jsonl'),
-      createSessionLine({ type: 'system' }) +
-        '\n' +
-        createSessionLine({ type: 'user' }) +
-        '\n'
+      createSessionLine({ type: 'system' }) + '\n' + createSessionLine({ type: 'user' }) + '\n'
     );
 
-    const scanner = new ProjectScanner(projectsDir);
+    const scanner = new ProjectScanner(undefined, projectsDir);
     const projects = await scanner.scan();
 
     // Should produce 1 project, not 2 subprojects
@@ -90,7 +87,7 @@ describe('ProjectScanner cwd split logic', () => {
       createSessionLine({ cwd: '/Users/test/other-project' }) + '\n'
     );
 
-    const scanner = new ProjectScanner(projectsDir);
+    const scanner = new ProjectScanner(undefined, projectsDir);
     const projects = await scanner.scan();
 
     // Should produce 2 subprojects with composite IDs

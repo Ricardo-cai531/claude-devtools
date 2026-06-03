@@ -15,6 +15,7 @@ import {
   type SubagentDetail,
 } from '@main/types';
 import { countTokens } from '@main/utils/tokenizer';
+import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
 
@@ -38,6 +39,7 @@ import type { SessionParser } from '../parsing/SessionParser';
  * @param buildChunksFn - Function to build chunks from messages and subagents
  * @param fsProvider - FileSystemProvider for file existence checks
  * @param projectsDir - Projects directory path
+ * @param cliType - Optional CLI type (for future use)
  * @returns SubagentDetail or null if not found
  */
 export async function buildSubagentDetail(
@@ -48,7 +50,8 @@ export async function buildSubagentDetail(
   subagentResolver: SubagentResolver,
   buildChunksFn: (messages: ParsedMessage[], subagents: Process[]) => EnhancedChunk[],
   fsProvider: FileSystemProvider,
-  projectsDir: string
+  projectsDir: string,
+  cliType?: CliType
 ): Promise<SubagentDetail | null> {
   try {
     // Construct path to subagent JSONL file

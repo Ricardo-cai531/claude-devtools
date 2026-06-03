@@ -1,5 +1,9 @@
+import type { CliType } from '@shared/types';
+import { DEFAULT_CLI_TYPE } from '@shared/types';
 import * as os from 'os';
 import * as path from 'path';
+
+import { providerRegistry } from '../services/providers';
 
 /**
  * Utility functions for encoding/decoding Claude Code project directory names.
@@ -309,21 +313,47 @@ export function setClaudeBasePathOverride(claudeBasePath: string | null | undefi
 
 /**
  * Get the Claude config base path (~/.claude).
+ * @param cliType - Optional CLI type. Defaults to 'claude-code' for backward compatibility.
  */
-export function getClaudeBasePath(): string {
-  return claudeBasePathOverride ?? getDefaultClaudeBasePath();
+export function getClaudeBasePath(cliType: CliType = DEFAULT_CLI_TYPE): string {
+  // For claude-code with override, use the override
+  if (cliType === 'claude-code' && claudeBasePathOverride) {
+    return claudeBasePathOverride;
+  }
+  // For other providers, delegate to the provider registry
+  try {
+    const provider = providerRegistry.get(cliType);
+    return provider.getBasePath();
+  } catch {
+    // Fallback to default claude path if provider not registered yet
+    return claudeBasePathOverride ?? getDefaultClaudeBasePath();
+  }
 }
 
 /**
- * Get the projects directory path (~/.claude/projects).
+ * Get the projects directory path (~/.claude/projects or ~/.cac/projects).
+ * @param cliType - Optional CLI type. Defaults to 'claude-code' for backward compatibility.
  */
-export function getProjectsBasePath(): string {
-  return path.join(getClaudeBasePath(), 'projects');
+export function getProjectsBasePath(cliType: CliType = DEFAULT_CLI_TYPE): string {
+  try {
+    const provider = providerRegistry.get(cliType);
+    return provider.getProjectsBasePath();
+  } catch {
+    // Fallback if provider not registered yet (during initialization)
+    return path.join(getClaudeBasePath(cliType), 'projects');
+  }
 }
 
 /**
- * Get the todos directory path (~/.claude/todos).
+ * Get the todos directory path (~/.claude/todos or ~/.cac/todos).
+ * @param cliType - Optional CLI type. Defaults to 'claude-code' for backward compatibility.
  */
-export function getTodosBasePath(): string {
-  return path.join(getClaudeBasePath(), 'todos');
+export function getTodosBasePath(cliType: CliType = DEFAULT_CLI_TYPE): string {
+  try {
+    const provider = providerRegistry.get(cliType);
+    return provider.getTodosBasePath();
+  } catch {
+    // Fallback if provider not registered yet (during initialization)
+    return path.join(getClaudeBasePath(cliType), 'todos');
+  }
 }

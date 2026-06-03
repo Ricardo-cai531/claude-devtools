@@ -5,6 +5,7 @@
  * - get-subagent-detail: Get detailed information for a specific subagent
  */
 
+import { DEFAULT_CLI_TYPE, type CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import { type IpcMain, type IpcMainInvokeEvent } from 'electron';
 
@@ -56,7 +57,8 @@ async function handleGetSubagentDetail(
   _event: IpcMainInvokeEvent,
   projectId: string,
   sessionId: string,
-  subagentId: string
+  subagentId: string,
+  cliType?: string
 ): Promise<SubagentDetail | null> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -76,6 +78,7 @@ async function handleGetSubagentDetail(
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
     const safeSubagentId = validatedSubagent.value!;
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
 
     const { chunkBuilder, sessionParser, subagentResolver, projectScanner, dataCache } =
       registry.getActive();
@@ -91,7 +94,7 @@ async function handleGetSubagentDetail(
 
     // Get provider and projectsDir from projectScanner
     const fsProvider = projectScanner.getFileSystemProvider();
-    const projectsDir = projectScanner.getProjectsDir();
+    const projectsDir = projectScanner.getProjectsDir(effectiveCliType);
 
     // Build subagent detail
     const builtDetail = await chunkBuilder.buildSubagentDetail(
@@ -101,7 +104,8 @@ async function handleGetSubagentDetail(
       sessionParser,
       subagentResolver,
       fsProvider,
-      projectsDir
+      projectsDir,
+      effectiveCliType
     );
 
     if (!builtDetail) {

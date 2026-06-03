@@ -12,7 +12,13 @@ import { createLogger } from '@shared/utils/logger';
 import { app, type IpcMain, type IpcMainInvokeEvent, shell } from 'electron';
 import * as fs from 'fs';
 
-import { type ClaudeMdFileInfo, readAgentConfigs, readAllClaudeMdFiles, readDirectoryClaudeMd } from '../services';
+import {
+  type ClaudeMdFileInfo,
+  readAgentConfigs,
+  readAllClaudeMdFiles,
+  readDirectoryClaudeMd,
+} from '../services';
+import { providerRegistry } from '../services/providers';
 
 import type { AgentConfig } from '@shared/types/api';
 
@@ -25,6 +31,7 @@ import { countTokens } from '../utils/tokenizer';
  */
 export function registerUtilityHandlers(ipcMain: IpcMain): void {
   ipcMain.handle('get-app-version', handleGetAppVersion);
+  ipcMain.handle('get-providers', handleGetProviders);
   ipcMain.handle('shell:openPath', handleShellOpenPath);
   ipcMain.handle('shell:openExternal', handleShellOpenExternal);
   ipcMain.handle('read-claude-md-files', handleReadClaudeMdFiles);
@@ -60,6 +67,14 @@ export function removeUtilityHandlers(ipcMain: IpcMain): void {
  */
 function handleGetAppVersion(): string {
   return app.getVersion();
+}
+
+/**
+ * Handler for 'get-providers' IPC call.
+ * Returns all registered CLI provider info (id + displayName).
+ */
+function handleGetProviders() {
+  return providerRegistry.getProviderInfos();
 }
 
 /**

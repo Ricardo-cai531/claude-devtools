@@ -4,6 +4,10 @@
  */
 
 import { afterEach, beforeEach, expect, vi } from 'vitest';
+import { initProviders } from '../src/main/services/providers';
+
+// Initialize CLI providers once before all tests
+initProviders();
 
 // Mock process.env for tests that need home directory
 vi.stubGlobal('process', {
@@ -40,9 +44,10 @@ afterEach(() => {
   errorSpy.mockRestore();
   warnSpy.mockRestore();
 
-  expect(unexpectedErrors, `Unexpected console.error calls:\n${unexpectedErrors.join('\n')}`).toEqual(
-    []
-  );
+  expect(
+    unexpectedErrors,
+    `Unexpected console.error calls:\n${unexpectedErrors.join('\n')}`
+  ).toEqual([]);
   expect(
     unexpectedWarnings,
     `Unexpected console.warn calls:\n${unexpectedWarnings.join('\n')}`

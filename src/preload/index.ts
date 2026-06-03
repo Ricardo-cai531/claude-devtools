@@ -1,4 +1,5 @@
 import { WINDOW_ZOOM_FACTOR_CHANGED_CHANNEL } from '@shared/constants';
+import type { CliType } from '@shared/types';
 import { contextBridge, ipcRenderer } from 'electron';
 
 import {
@@ -141,38 +142,54 @@ ipcRenderer.on(
 // the ipcRenderer without exposing the entire object
 const electronAPI: ElectronAPI = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
-  getProjects: () => ipcRenderer.invoke('get-projects'),
-  getSessions: (projectId: string) => ipcRenderer.invoke('get-sessions', projectId),
+  getProviders: () => ipcRenderer.invoke('get-providers'),
+  getProjects: (cliType?: CliType) => ipcRenderer.invoke('get-projects', cliType),
+  getSessions: (projectId: string, cliType?: CliType) =>
+    ipcRenderer.invoke('get-sessions', projectId, cliType),
   getSessionsPaginated: (
     projectId: string,
     cursor: string | null,
     limit?: number,
-    options?: SessionsPaginationOptions
-  ) => ipcRenderer.invoke('get-sessions-paginated', projectId, cursor, limit, options),
-  searchSessions: (projectId: string, query: string, maxResults?: number) =>
-    ipcRenderer.invoke('search-sessions', projectId, query, maxResults),
-  searchAllProjects: (query: string, maxResults?: number) =>
-    ipcRenderer.invoke('search-all-projects', query, maxResults),
-  findSessionById: (sessionId: string) => ipcRenderer.invoke(FIND_SESSION_BY_ID, sessionId),
-  findSessionsByPartialId: (fragment: string) =>
-    ipcRenderer.invoke(FIND_SESSIONS_BY_PARTIAL_ID, fragment),
-  getSessionDetail: (projectId: string, sessionId: string, knownFingerprint?: string) =>
-    ipcRenderer.invoke('get-session-detail', projectId, sessionId, knownFingerprint),
-  getSessionMetrics: (projectId: string, sessionId: string) =>
-    ipcRenderer.invoke('get-session-metrics', projectId, sessionId),
-  getWaterfallData: (projectId: string, sessionId: string) =>
-    ipcRenderer.invoke('get-waterfall-data', projectId, sessionId),
-  getSubagentDetail: (projectId: string, sessionId: string, subagentId: string) =>
-    ipcRenderer.invoke('get-subagent-detail', projectId, sessionId, subagentId),
-  getSessionGroups: (projectId: string, sessionId: string) =>
-    ipcRenderer.invoke('get-session-groups', projectId, sessionId),
-  getSessionsByIds: (projectId: string, sessionIds: string[], options?: SessionsByIdsOptions) =>
-    ipcRenderer.invoke('get-sessions-by-ids', projectId, sessionIds, options),
+    options?: SessionsPaginationOptions,
+    cliType?: CliType
+  ) => ipcRenderer.invoke('get-sessions-paginated', projectId, cursor, limit, options, cliType),
+  searchSessions: (projectId: string, query: string, maxResults?: number, cliType?: CliType) =>
+    ipcRenderer.invoke('search-sessions', projectId, query, maxResults, cliType),
+  searchAllProjects: (query: string, maxResults?: number, cliType?: CliType) =>
+    ipcRenderer.invoke('search-all-projects', query, maxResults, cliType),
+  findSessionById: (sessionId: string, cliType?: CliType) =>
+    ipcRenderer.invoke(FIND_SESSION_BY_ID, sessionId, cliType),
+  findSessionsByPartialId: (fragment: string, cliType?: CliType) =>
+    ipcRenderer.invoke(FIND_SESSIONS_BY_PARTIAL_ID, fragment, cliType),
+  getSessionDetail: (
+    projectId: string,
+    sessionId: string,
+    knownFingerprint?: string,
+    cliType?: CliType
+  ) => ipcRenderer.invoke('get-session-detail', projectId, sessionId, knownFingerprint, cliType),
+  getSessionMetrics: (projectId: string, sessionId: string, cliType?: CliType) =>
+    ipcRenderer.invoke('get-session-metrics', projectId, sessionId, cliType),
+  getWaterfallData: (projectId: string, sessionId: string, cliType?: CliType) =>
+    ipcRenderer.invoke('get-waterfall-data', projectId, sessionId, cliType),
+  getSubagentDetail: (
+    projectId: string,
+    sessionId: string,
+    subagentId: string,
+    cliType?: CliType
+  ) => ipcRenderer.invoke('get-subagent-detail', projectId, sessionId, subagentId, cliType),
+  getSessionGroups: (projectId: string, sessionId: string, cliType?: CliType) =>
+    ipcRenderer.invoke('get-session-groups', projectId, sessionId, cliType),
+  getSessionsByIds: (
+    projectId: string,
+    sessionIds: string[],
+    options?: SessionsByIdsOptions,
+    cliType?: CliType
+  ) => ipcRenderer.invoke('get-sessions-by-ids', projectId, sessionIds, options, cliType),
 
   // Repository grouping (worktree support)
-  getRepositoryGroups: () => ipcRenderer.invoke('get-repository-groups'),
-  getWorktreeSessions: (worktreeId: string) =>
-    ipcRenderer.invoke('get-worktree-sessions', worktreeId),
+  getRepositoryGroups: (cliType?: CliType) => ipcRenderer.invoke('get-repository-groups', cliType),
+  getWorktreeSessions: (worktreeId: string, cliType?: CliType) =>
+    ipcRenderer.invoke('get-worktree-sessions', worktreeId, cliType),
 
   // Validation methods
   validatePath: (relativePath: string, projectPath: string) =>

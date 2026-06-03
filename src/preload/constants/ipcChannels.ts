@@ -212,3 +212,10 @@ export const MEMORY_CHANGED = 'memory:changed';
 
 /** Find sessions whose IDs contain a given hex fragment */
 export const FIND_SESSIONS_BY_PARTIAL_ID = 'find-sessions-by-partial-id';
+
+// =============================================================================
+// CLI Provider Channels
+// =============================================================================
+
+/** Get all registered CLI providers */
+export const GET_PROVIDERS = 'get-providers';

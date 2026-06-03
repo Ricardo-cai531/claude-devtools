@@ -38,11 +38,17 @@ describe('sessionSlice', () => {
 
       await store.getState().fetchSessionsInitial('project-1');
 
-      expect(mockAPI.getSessionsPaginated).toHaveBeenCalledWith('project-1', null, 20, {
-        includeTotalCount: false,
-        prefilterAll: false,
-        metadataLevel: 'light',
-      });
+      expect(mockAPI.getSessionsPaginated).toHaveBeenCalledWith(
+        'project-1',
+        null,
+        20,
+        {
+          includeTotalCount: false,
+          prefilterAll: false,
+          metadataLevel: 'light',
+        },
+        undefined
+      );
       expect(store.getState().sessions).toHaveLength(2);
       expect(store.getState().sessionsCursor).toBe('cursor-1');
       expect(store.getState().sessionsHasMore).toBe(true);
@@ -209,11 +215,17 @@ describe('sessionSlice', () => {
       await store.getState().refreshSessionsInPlace('project-1');
 
       expect(store.getState().sessions).toHaveLength(2);
-      expect(mockAPI.getSessionsPaginated).toHaveBeenCalledWith('project-1', null, 20, {
-        includeTotalCount: false,
-        prefilterAll: false,
-        metadataLevel: 'light',
-      });
+      expect(mockAPI.getSessionsPaginated).toHaveBeenCalledWith(
+        'project-1',
+        null,
+        20,
+        {
+          includeTotalCount: false,
+          prefilterAll: false,
+          metadataLevel: 'light',
+        },
+        undefined
+      );
       // Should not have set loading state
       expect(store.getState().sessionsLoading).toBe(false);
     });

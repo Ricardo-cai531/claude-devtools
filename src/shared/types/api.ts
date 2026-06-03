@@ -30,6 +30,7 @@ import type {
   SessionsPaginationOptions,
   SubagentDetail,
 } from '@main/types';
+import type { CliType, ProviderInfo } from './cliProvider';
 
 // =============================================================================
 // Agent Config
@@ -351,22 +352,32 @@ export interface HttpServerAPI {
  */
 export interface ElectronAPI {
   getAppVersion: () => Promise<string>;
-  getProjects: () => Promise<Project[]>;
-  getSessions: (projectId: string) => Promise<Session[]>;
+  getProviders: () => Promise<ProviderInfo[]>;
+  getProjects: (cliType?: CliType) => Promise<Project[]>;
+  getSessions: (projectId: string, cliType?: CliType) => Promise<Session[]>;
   getSessionsPaginated: (
     projectId: string,
     cursor: string | null,
     limit?: number,
-    options?: SessionsPaginationOptions
+    options?: SessionsPaginationOptions,
+    cliType?: CliType
   ) => Promise<PaginatedSessionsResult>;
   searchSessions: (
     projectId: string,
     query: string,
-    maxResults?: number
+    maxResults?: number,
+    cliType?: CliType
   ) => Promise<SearchSessionsResult>;
-  searchAllProjects: (query: string, maxResults?: number) => Promise<SearchSessionsResult>;
-  findSessionById: (sessionId: string) => Promise<FindSessionByIdResult>;
-  findSessionsByPartialId: (fragment: string) => Promise<FindSessionsByPartialIdResult>;
+  searchAllProjects: (
+    query: string,
+    maxResults?: number,
+    cliType?: CliType
+  ) => Promise<SearchSessionsResult>;
+  findSessionById: (sessionId: string, cliType?: CliType) => Promise<FindSessionByIdResult>;
+  findSessionsByPartialId: (
+    fragment: string,
+    cliType?: CliType
+  ) => Promise<FindSessionsByPartialIdResult>;
   /**
    * Fetch full session detail.
    *
@@ -381,25 +392,40 @@ export interface ElectronAPI {
   getSessionDetail: (
     projectId: string,
     sessionId: string,
-    knownFingerprint?: string
+    knownFingerprint?: string,
+    cliType?: CliType
   ) => Promise<SessionDetailResponse | null>;
-  getSessionMetrics: (projectId: string, sessionId: string) => Promise<SessionMetrics | null>;
-  getWaterfallData: (projectId: string, sessionId: string) => Promise<WaterfallData | null>;
+  getSessionMetrics: (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ) => Promise<SessionMetrics | null>;
+  getWaterfallData: (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ) => Promise<WaterfallData | null>;
   getSubagentDetail: (
     projectId: string,
     sessionId: string,
-    subagentId: string
+    subagentId: string,
+    cliType?: CliType
   ) => Promise<SubagentDetail | null>;
-  getSessionGroups: (projectId: string, sessionId: string) => Promise<ConversationGroup[]>;
+  getSessionGroups: (
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ) => Promise<ConversationGroup[]>;
   getSessionsByIds: (
     projectId: string,
     sessionIds: string[],
-    options?: SessionsByIdsOptions
+    options?: SessionsByIdsOptions,
+    cliType?: CliType
   ) => Promise<Session[]>;
 
   // Repository grouping (worktree support)
-  getRepositoryGroups: () => Promise<RepositoryGroup[]>;
-  getWorktreeSessions: (worktreeId: string) => Promise<Session[]>;
+  getRepositoryGroups: (cliType?: CliType) => Promise<RepositoryGroup[]>;
+  getWorktreeSessions: (worktreeId: string, cliType?: CliType) => Promise<Session[]>;
 
   // Validation methods
   validatePath: (

@@ -3,6 +3,7 @@
  */
 
 import { api } from '@renderer/api';
+import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
 import type { AppState } from '../types';
@@ -108,7 +109,8 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   fetchSessions: async (projectId: string) => {
     set({ sessionsLoading: true, sessionsError: null });
     try {
-      const sessions = await api.getSessions(projectId);
+      const cliType: CliType = get().selectedCliType;
+      const sessions = await api.getSessions(projectId, cliType);
       // Sort by max of updatedAt/createdAt (descending)
       const sorted = [...sessions].sort(
         (a, b) =>
@@ -135,11 +137,18 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       sessionsTotalCount: 0,
     });
     try {
-      const result = await api.getSessionsPaginated(projectId, null, 20, {
-        includeTotalCount: false,
-        prefilterAll: false,
-        metadataLevel: 'light',
-      });
+      const cliType: CliType = get().selectedCliType;
+      const result = await api.getSessionsPaginated(
+        projectId,
+        null,
+        20,
+        {
+          includeTotalCount: false,
+          prefilterAll: false,
+          metadataLevel: 'light',
+        },
+        cliType
+      );
       set({
         sessions: result.sessions,
         sessionsCursor: result.nextCursor,
@@ -182,11 +191,18 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
     set({ sessionsLoadingMore: true });
     try {
-      const result = await api.getSessionsPaginated(selectedProjectId, sessionsCursor, 20, {
-        includeTotalCount: false,
-        prefilterAll: false,
-        metadataLevel: 'light',
-      });
+      const cliType: CliType = get().selectedCliType;
+      const result = await api.getSessionsPaginated(
+        selectedProjectId,
+        sessionsCursor,
+        20,
+        {
+          includeTotalCount: false,
+          prefilterAll: false,
+          metadataLevel: 'light',
+        },
+        cliType
+      );
       const existingIds = new Set(get().sessions.map((s) => s.id));
       const newSessions = result.sessions.filter((s) => !existingIds.has(s.id));
       set((prevState) => {
@@ -271,11 +287,18 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
     projectRefreshGeneration.set(projectId, generation);
 
     try {
-      const result = await api.getSessionsPaginated(projectId, null, 20, {
-        includeTotalCount: false,
-        prefilterAll: false,
-        metadataLevel: 'light',
-      });
+      const cliType: CliType = get().selectedCliType;
+      const result = await api.getSessionsPaginated(
+        projectId,
+        null,
+        20,
+        {
+          includeTotalCount: false,
+          prefilterAll: false,
+          metadataLevel: 'light',
+        },
+        cliType
+      );
 
       // Drop stale responses from older in-flight refreshes
       if (projectRefreshGeneration.get(projectId) !== generation) {
@@ -353,9 +376,15 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       const missingIds = pinnedIds.filter((id) => !loadedIds.has(id));
 
       if (missingIds.length > 0) {
-        const missingSessions = await api.getSessionsByIds(projectId, missingIds, {
-          metadataLevel: 'light',
-        });
+        const cliType: CliType = get().selectedCliType;
+        const missingSessions = await api.getSessionsByIds(
+          projectId,
+          missingIds,
+          {
+            metadataLevel: 'light',
+          },
+          cliType
+        );
         if (missingSessions.length > 0) {
           // Re-read sessions in case they changed during the async call
           const latestSessions = get().sessions;

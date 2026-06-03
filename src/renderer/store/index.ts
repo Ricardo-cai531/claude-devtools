@@ -5,6 +5,7 @@
 import { api } from '@renderer/api';
 import { create } from 'zustand';
 
+import { createCliSlice } from './slices/cliSlice';
 import { createConfigSlice } from './slices/configSlice';
 import { createConnectionSlice } from './slices/connectionSlice';
 import { createContextSlice } from './slices/contextSlice';
@@ -31,6 +32,7 @@ import type { UpdaterStatus } from '@shared/types';
 // =============================================================================
 
 export const useStore = create<AppState>()((...args) => ({
+  ...createCliSlice(...args),
   ...createProjectSlice(...args),
   ...createRepositorySlice(...args),
   ...createSessionSlice(...args),

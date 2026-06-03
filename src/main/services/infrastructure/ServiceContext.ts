@@ -21,6 +21,8 @@ import {
   CACHE_TTL_MINUTES,
   MAX_CACHE_SESSIONS,
 } from '@shared/constants';
+import type { CliType } from '@shared/types';
+import { DEFAULT_CLI_TYPE } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
 import { DataCache } from './DataCache';
@@ -40,6 +42,8 @@ export interface ServiceContextConfig {
   type: 'local' | 'ssh';
   /** Filesystem provider for this context */
   fsProvider: FileSystemProvider;
+  /** CLI provider type (defaults to 'claude-code') */
+  cliType?: CliType;
   /** Projects directory path (defaults to ~/.claude/projects) */
   projectsDir?: string;
   /** Todos directory path (defaults to ~/.claude/todos) */
@@ -92,6 +96,7 @@ export class ServiceContext {
 
     // 1. ProjectScanner - no dependencies (uses fsProvider directly)
     this.projectScanner = new ProjectScanner(
+      config.cliType,
       config.projectsDir,
       config.todosDir,
       config.fsProvider

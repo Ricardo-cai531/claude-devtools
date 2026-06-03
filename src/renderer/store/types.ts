@@ -3,6 +3,7 @@
  * Contains the combined AppState interface and shared types used across slices.
  */
 
+import type { CliSlice } from './slices/cliSlice';
 import type { ConfigSlice } from './slices/configSlice';
 import type { ConnectionSlice } from './slices/connectionSlice';
 import type { ContextSlice } from './slices/contextSlice';
@@ -77,7 +78,8 @@ export interface SearchNavigationContext {
  * Combined application state type.
  * Combines all slice interfaces into a single unified state type.
  */
-export type AppState = ProjectSlice &
+export type AppState = CliSlice &
+  ProjectSlice &
   RepositorySlice &
   SessionSlice &
   SessionDetailSlice &

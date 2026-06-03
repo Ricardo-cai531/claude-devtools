@@ -39,7 +39,7 @@ describe('ProjectScanner updatedAt logic', () => {
     fs.mkdirSync(projectDir);
 
     const filePath = path.join(projectDir, 'session-timestamp-test.jsonl');
-    
+
     // Simulate an old first user message (weeks ago)
     const oldDateMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const oldIsoString = new Date(oldDateMs).toISOString();
@@ -53,16 +53,16 @@ describe('ProjectScanner updatedAt logic', () => {
     const nowMs = Date.now();
     fs.utimesSync(filePath, new Date(nowMs), new Date(nowMs));
 
-    const scanner = new ProjectScanner(projectsDir);
+    const scanner = new ProjectScanner(undefined, projectsDir);
     const sessions = await scanner.listSessions(encodedName);
-    
+
     expect(sessions).toHaveLength(1);
-    
+
     const session = sessions[0];
-    
+
     // createdAt should strictly use the old message timestamp
     expect(session.createdAt).toBe(Math.floor(oldDateMs));
-    
+
     // updatedAt should use the forced recent file mtime (within ~1 second variance depending on fs resolution)
     expect(session.updatedAt).toBeDefined();
     expect(Math.abs(session.updatedAt! - nowMs)).toBeLessThan(2000);

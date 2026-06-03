@@ -7,6 +7,7 @@
  * - get-worktree-sessions: List sessions for a specific worktree
  */
 
+import { DEFAULT_CLI_TYPE, type CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import { type IpcMain, type IpcMainInvokeEvent } from 'electron';
 
@@ -58,10 +59,11 @@ export function removeProjectHandlers(ipcMain: IpcMain): void {
  * Handler for 'get-projects' IPC call.
  * Lists all projects from ~/.claude/projects/
  */
-async function handleGetProjects(_event: IpcMainInvokeEvent): Promise<Project[]> {
+async function handleGetProjects(_event: IpcMainInvokeEvent, cliType?: string): Promise<Project[]> {
   try {
     const { projectScanner } = registry.getActive();
-    const projects = await projectScanner.scan();
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    const projects = await projectScanner.scan(effectiveCliType);
     return projects;
   } catch (error) {
     logger.error('Error in get-projects:', error);
@@ -74,10 +76,14 @@ async function handleGetProjects(_event: IpcMainInvokeEvent): Promise<Project[]>
  * Lists all projects grouped by git repository.
  * Worktrees of the same repo are grouped together.
  */
-async function handleGetRepositoryGroups(_event: IpcMainInvokeEvent): Promise<RepositoryGroup[]> {
+async function handleGetRepositoryGroups(
+  _event: IpcMainInvokeEvent,
+  cliType?: string
+): Promise<RepositoryGroup[]> {
   try {
     const { projectScanner } = registry.getActive();
-    const groups = await projectScanner.scanWithWorktreeGrouping();
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    const groups = await projectScanner.scanWithWorktreeGrouping(effectiveCliType);
     return groups;
   } catch (error) {
     logger.error('Error in get-repository-groups:', error);
@@ -91,7 +97,8 @@ async function handleGetRepositoryGroups(_event: IpcMainInvokeEvent): Promise<Re
  */
 async function handleGetWorktreeSessions(
   _event: IpcMainInvokeEvent,
-  worktreeId: string
+  worktreeId: string,
+  cliType?: string
 ): Promise<Session[]> {
   try {
     const validatedProject = validateProjectId(worktreeId);
@@ -103,7 +110,11 @@ async function handleGetWorktreeSessions(
     }
 
     const { projectScanner } = registry.getActive();
-    const sessions = await projectScanner.listWorktreeSessions(validatedProject.value!);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    const sessions = await projectScanner.listWorktreeSessions(
+      validatedProject.value!,
+      effectiveCliType
+    );
     return sessions;
   } catch (error) {
     logger.error(`Error in get-worktree-sessions for ${worktreeId}:`, error);

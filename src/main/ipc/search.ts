@@ -5,6 +5,7 @@
  * - search-sessions: Search sessions in a project
  */
 
+import { DEFAULT_CLI_TYPE, type CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import { isSessionIdFragment } from '@shared/utils/sessionIdValidator';
 import { type IpcMain, type IpcMainInvokeEvent } from 'electron';
@@ -72,7 +73,8 @@ async function handleSearchSessions(
   _event: IpcMainInvokeEvent,
   projectId: string,
   query: string,
-  maxResults?: number
+  maxResults?: number,
+  cliType?: string
 ): Promise<SearchSessionsResult> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -86,10 +88,12 @@ async function handleSearchSessions(
 
     const { projectScanner } = registry.getActive();
     const safeMaxResults = coerceSearchMaxResults(maxResults, 50);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const result = await projectScanner.searchSessions(
       validatedProject.value!,
       validatedQuery.value!,
-      safeMaxResults
+      safeMaxResults,
+      effectiveCliType
     );
     return result;
   } catch (error) {
@@ -105,7 +109,8 @@ async function handleSearchSessions(
 async function handleSearchAllProjects(
   _event: IpcMainInvokeEvent,
   query: string,
-  maxResults?: number
+  maxResults?: number,
+  cliType?: string
 ): Promise<SearchSessionsResult> {
   try {
     const validatedQuery = validateSearchQuery(query);
@@ -116,7 +121,12 @@ async function handleSearchAllProjects(
 
     const { projectScanner } = registry.getActive();
     const safeMaxResults = coerceSearchMaxResults(maxResults, 50);
-    const result = await projectScanner.searchAllProjects(validatedQuery.value!, safeMaxResults);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    const result = await projectScanner.searchAllProjects(
+      validatedQuery.value!,
+      safeMaxResults,
+      effectiveCliType
+    );
     return result;
   } catch (error) {
     logger.error('Error in search-all-projects:', error);
@@ -130,7 +140,8 @@ async function handleSearchAllProjects(
  */
 async function handleFindSessionById(
   _event: IpcMainInvokeEvent,
-  sessionId: string
+  sessionId: string,
+  cliType?: string
 ): Promise<FindSessionByIdResult> {
   try {
     const validatedSession = validateSessionId(sessionId);
@@ -140,7 +151,8 @@ async function handleFindSessionById(
     }
 
     const { projectScanner } = registry.getActive();
-    return await projectScanner.findSessionById(validatedSession.value!);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    return await projectScanner.findSessionById(validatedSession.value!, effectiveCliType);
   } catch (error) {
     logger.error(`Error in find-session-by-id for ${sessionId}:`, error);
     return { found: false };
@@ -153,7 +165,8 @@ async function handleFindSessionById(
  */
 async function handleFindSessionsByPartialId(
   _event: IpcMainInvokeEvent,
-  fragment: string
+  fragment: string,
+  cliType?: string
 ): Promise<FindSessionsByPartialIdResult> {
   try {
     const trimmed = typeof fragment === 'string' ? fragment.trim() : '';
@@ -163,7 +176,8 @@ async function handleFindSessionsByPartialId(
     }
 
     const { projectScanner } = registry.getActive();
-    return await projectScanner.findSessionsByPartialId(trimmed);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    return await projectScanner.findSessionsByPartialId(trimmed, effectiveCliType);
   } catch (error) {
     logger.error(`Error in find-sessions-by-partial-id for ${fragment}:`, error);
     return { found: false, results: [] };

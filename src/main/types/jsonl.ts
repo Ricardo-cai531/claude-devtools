@@ -19,6 +19,25 @@ type EntryType =
   | 'summary'
   | 'file-history-snapshot'
   | 'queue-operation';
+// CodeAgent-specific entry types (not present in Claude Code):
+// | 'custom-title'
+// | 'ai-title'
+// | 'last-prompt'
+// | 'task-summary'
+// | 'tag'
+// | 'agent-name'
+// | 'agent-color'
+// | 'agent-setting'
+// | 'pr-link'
+// | 'mode'
+// | 'worktree-state'
+// | 'thread-goal'
+// | 'pending-goal-replacement'
+// | 'marble-origami-commit'
+// | 'marble-origami-snapshot'
+// | 'content-replacement'
+// | 'attribution-snapshot'
+// | 'speculation-accept'
 
 type ContentType = 'text' | 'thinking' | 'tool_use' | 'tool_result' | 'image';
 

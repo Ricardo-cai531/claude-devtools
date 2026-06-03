@@ -20,6 +20,7 @@ import { formatShortcut, truncateMiddle } from '@renderer/utils/stringUtils';
 import { Check, ChevronDown, GitBranch, PanelLeft } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { CliSelector } from '../common/CliSelector';
 import { WorktreeBadge } from '../common/WorktreeBadge';
 
 import type { Worktree, WorktreeSource } from '@renderer/types/data';
@@ -355,6 +356,11 @@ export const SidebarHeader = (): React.JSX.Element => {
             style={{ color: 'var(--color-text-muted)' }}
           />
         </button>
+
+        {/* CLI Provider Selector */}
+        <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+          <CliSelector />
+        </div>
 
         {/* Collapse sidebar button */}
         <button

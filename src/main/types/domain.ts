@@ -35,7 +35,7 @@ export type MessageType =
  * Message category for chunk building.
  * Used to classify messages into one of four categories for independent chunk creation.
  */
-export type MessageCategory = 'user' | 'system' | 'hardNoise' | 'ai' | 'compact';
+export type MessageCategory = 'user' | 'system' | 'hardNoise' | 'ai' | 'compact' | 'metadata';
 
 // =============================================================================
 // Project & Session Types
@@ -111,6 +111,8 @@ export interface Session {
   compactionCount?: number;
   /** Per-phase token breakdown for tooltip display */
   phaseBreakdown?: PhaseTokenBreakdown[];
+  /** CodeAgent-specific session metadata */
+  codeAgentMetadata?: import('@shared/types').CodeAgentSessionMetadata;
 }
 
 /**

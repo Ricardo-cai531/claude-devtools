@@ -22,6 +22,7 @@ import {
   getTaskCalls,
   parseJsonlFile,
 } from '@main/utils/jsonl';
+import type { CliType } from '@shared/types';
 import * as path from 'path';
 
 import { type ProjectScanner } from '../discovery/ProjectScanner';
@@ -64,9 +65,17 @@ export class SessionParser {
 
   /**
    * Parse a session JSONL file and return structured data.
+   *
+   * @param projectId - The project ID
+   * @param sessionId - The session ID
+   * @param cliType - Optional CLI type (passed to getSessionPath)
    */
-  async parseSession(projectId: string, sessionId: string): Promise<ParsedSession> {
-    const sessionPath = this.projectScanner.getSessionPath(projectId, sessionId);
+  async parseSession(
+    projectId: string,
+    sessionId: string,
+    cliType?: CliType
+  ): Promise<ParsedSession> {
+    const sessionPath = this.projectScanner.getSessionPath(projectId, sessionId, cliType);
     return this.parseSessionFile(sessionPath);
   }
 

@@ -39,7 +39,7 @@ import {
 import { calculateMetrics } from '@main/utils/jsonl';
 import { createLogger } from '@shared/utils/logger';
 
-import type { WaterfallData, WaterfallItem } from '@shared/types';
+import type { CliType, WaterfallData, WaterfallItem } from '@shared/types';
 
 const logger = createLogger('Service:ChunkBuilder');
 
@@ -422,6 +422,9 @@ export class ChunkBuilder {
    * @param subagentId - Subagent ID to load
    * @param sessionParser - SessionParser instance for parsing subagent file
    * @param subagentResolver - SubagentResolver instance for nested subagents
+   * @param fsProvider - FileSystemProvider for file operations
+   * @param projectsDir - Projects directory path
+   * @param cliType - Optional CLI type (for future use)
    * @returns SubagentDetail or null if not found
    */
   async buildSubagentDetail(
@@ -431,7 +434,8 @@ export class ChunkBuilder {
     sessionParser: SessionParser,
     subagentResolver: SubagentResolver,
     fsProvider: FileSystemProvider,
-    projectsDir: string
+    projectsDir: string,
+    cliType?: CliType
   ): Promise<SubagentDetail | null> {
     // Delegate to the extracted module, passing buildChunks as a callback
     return buildSubagentDetailFn(
@@ -442,7 +446,8 @@ export class ChunkBuilder {
       subagentResolver,
       (messages, subagents) => this.buildChunks(messages, subagents),
       fsProvider,
-      projectsDir
+      projectsDir,
+      cliType
     );
   }
 }

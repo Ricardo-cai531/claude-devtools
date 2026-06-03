@@ -9,6 +9,8 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { ChevronsDown } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { CodeAgentMetadata } from './CodeAgentMetadata';
+import { ProviderBadge } from '../common/ProviderBadge';
 import { SessionContextPanel } from './SessionContextPanel/index';
 
 /** Pixels from bottom considered "near bottom" for scroll-button visibility and auto-scroll. */
@@ -89,6 +91,8 @@ export const ChatHistory = ({ tabId }: ChatHistoryProps): JSX.Element => {
         sessionContextStats: td?.sessionContextStats ?? s.sessionContextStats,
         sessionPhaseInfo: td?.sessionPhaseInfo ?? s.sessionPhaseInfo,
         sessionDetail: td?.sessionDetail ?? s.sessionDetail,
+        selectedCliType: s.selectedCliType,
+        availableProviders: s.availableProviders,
       };
     })
   );
@@ -98,6 +102,8 @@ export const ChatHistory = ({ tabId }: ChatHistoryProps): JSX.Element => {
     sessionContextStats,
     sessionPhaseInfo,
     sessionDetail,
+    selectedCliType,
+    availableProviders,
   } = tabData;
 
   // State for Context button hover (local state OK - doesn't need per-tab isolation)
@@ -757,6 +763,26 @@ export const ChatHistory = ({ tabId }: ChatHistoryProps): JSX.Element => {
           style={{ backgroundColor: 'var(--color-surface)' }}
           onScroll={checkScrollButton}
         >
+          {/* Session header with provider badge and CodeAgent metadata */}
+          {sessionDetail?.session && (
+            <div
+              className="sticky top-0 z-10 px-6 pb-2 pt-4"
+              style={{ backgroundColor: 'var(--color-surface)' }}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <ProviderBadge
+                  cliType={selectedCliType}
+                  displayName={
+                    availableProviders.find((p) => p.id === selectedCliType)?.displayName
+                  }
+                />
+                {sessionDetail.session.codeAgentMetadata && (
+                  <CodeAgentMetadata metadata={sessionDetail.session.codeAgentMetadata} />
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Sticky Context button */}
           {allContextInjections.length > 0 && (
             <div className="pointer-events-none sticky top-0 z-10 flex justify-end px-4 pb-0 pt-3">

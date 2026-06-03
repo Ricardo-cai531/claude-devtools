@@ -11,6 +11,7 @@
 
 import { type ParsedMessage, type Process, type SessionMetrics, type ToolCall } from '@main/types';
 import { calculateMetrics, checkMessagesOngoing, parseJsonlFile } from '@main/utils/jsonl';
+import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
 
@@ -34,12 +35,19 @@ export class SubagentResolver {
 
   /**
    * Resolve all subagents for a session.
+   *
+   * @param projectId - The project ID
+   * @param sessionId - The session ID
+   * @param taskCalls - Task tool calls from the session
+   * @param messages - Parsed messages from the session
+   * @param cliType - Optional CLI type (for future use)
    */
   async resolveSubagents(
     projectId: string,
     sessionId: string,
     taskCalls: ToolCall[],
-    messages?: ParsedMessage[]
+    messages?: ParsedMessage[],
+    cliType?: CliType
   ): Promise<Process[]> {
     // Get subagent files
     const subagentFiles = await this.projectScanner.listSubagentFiles(projectId, sessionId);

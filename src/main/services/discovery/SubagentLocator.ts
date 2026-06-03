@@ -8,12 +8,17 @@
  *   - NEW: {projectId}/{sessionId}/subagents/agent-{agentId}.jsonl
  *   - OLD: {projectId}/agent-{agentId}.jsonl (legacy, still supported)
  * - Determine subagent ownership for OLD structure
+ * - Support CodeAgent's recursive subagents/ subdirectories and remote-agents/ directory
  */
 
 import { LocalFileSystemProvider } from '@main/services/infrastructure/LocalFileSystemProvider';
 import { buildSubagentsPath, extractBaseDir } from '@main/utils/pathDecoder';
+import type { CliType } from '@shared/types';
+import { DEFAULT_CLI_TYPE } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
+
+import { providerRegistry } from '../providers';
 
 import type { FileSystemProvider } from '@main/services/infrastructure/FileSystemProvider';
 
@@ -24,10 +29,12 @@ const logger = createLogger('Discovery:SubagentLocator');
  */
 export class SubagentLocator {
   private readonly projectsDir: string;
+  private readonly cliType: CliType;
   private readonly fsProvider: FileSystemProvider;
 
-  constructor(projectsDir: string, fsProvider?: FileSystemProvider) {
+  constructor(projectsDir: string, fsProvider?: FileSystemProvider, cliType?: CliType) {
     this.projectsDir = projectsDir;
+    this.cliType = cliType ?? DEFAULT_CLI_TYPE;
     this.fsProvider = fsProvider ?? new LocalFileSystemProvider();
   }
 
@@ -79,6 +86,11 @@ export class SubagentLocator {
    * Lists all subagent files for a session from both NEW and OLD structures.
    * Returns NEW structure files first, then OLD structure files.
    *
+   * For CodeAgent, also scans:
+   * - Recursive subagents/ subdirectories
+   * - remote-agents/ directory
+   * - .meta.json sidecar files
+   *
    * @param projectId - The project ID
    * @param sessionId - The session ID
    * @returns Promise resolving to array of file paths
@@ -90,17 +102,40 @@ export class SubagentLocator {
       // Scan NEW structure: {projectId}/{sessionId}/subagents/agent-*.jsonl
       const newSubagentsPath = this.getSubagentsPath(projectId, sessionId);
       if (await this.fsProvider.exists(newSubagentsPath)) {
-        const entries = await this.fsProvider.readdir(newSubagentsPath);
-        const newFiles = entries
-          .filter(
-            (entry) =>
-              entry.isFile() && entry.name.startsWith('agent-') && entry.name.endsWith('.jsonl')
-          )
-          .map((entry) => path.join(newSubagentsPath, entry.name));
-        allFiles.push(...newFiles);
+        // CodeAgent: recursively scan subagents/ subdirectories
+        if (this.cliType === 'codeagent') {
+          const codeAgentFiles = await this.scanCodeAgentSubagentsDir(newSubagentsPath);
+          allFiles.push(...codeAgentFiles);
+        } else {
+          // Claude Code: flat subagents/ directory
+          const entries = await this.fsProvider.readdir(newSubagentsPath);
+          const newFiles = entries
+            .filter(
+              (entry) =>
+                entry.isFile() && entry.name.startsWith('agent-') && entry.name.endsWith('.jsonl')
+            )
+            .map((entry) => path.join(newSubagentsPath, entry.name));
+          allFiles.push(...newFiles);
+        }
       }
     } catch (error) {
       logger.error(`Error scanning NEW subagent structure for session ${sessionId}:`, error);
+    }
+
+    // CodeAgent: scan remote-agents/ directory
+    if (this.cliType === 'codeagent') {
+      try {
+        const remoteAgentsPath = this.getRemoteAgentsPath(projectId, sessionId);
+        if (await this.fsProvider.exists(remoteAgentsPath)) {
+          const entries = await this.fsProvider.readdir(remoteAgentsPath);
+          const remoteFiles = entries
+            .filter((entry) => entry.isFile() && entry.name.endsWith('.jsonl'))
+            .map((entry) => path.join(remoteAgentsPath, entry.name));
+          allFiles.push(...remoteFiles);
+        }
+      } catch (error) {
+        logger.error(`Error scanning remote-agents for session ${sessionId}:`, error);
+      }
     }
 
     try {
@@ -113,6 +148,34 @@ export class SubagentLocator {
     }
 
     return allFiles;
+  }
+
+  /**
+   * Recursively scan CodeAgent's subagents/ directory structure.
+   * CodeAgent uses nested subdirectories for nested subagents.
+   */
+  private async scanCodeAgentSubagentsDir(dirPath: string): Promise<string[]> {
+    const files: string[] = [];
+
+    try {
+      const entries = await this.fsProvider.readdir(dirPath);
+
+      for (const entry of entries) {
+        const entryPath = path.join(dirPath, entry.name);
+
+        if (entry.isFile() && entry.name.endsWith('.jsonl')) {
+          files.push(entryPath);
+        } else if (entry.isDirectory()) {
+          // Recursively scan subdirectories
+          const subFiles = await this.scanCodeAgentSubagentsDir(entryPath);
+          files.push(...subFiles);
+        }
+      }
+    } catch (error) {
+      logger.debug(`Error scanning CodeAgent subagents dir ${dirPath}:`, error);
+    }
+
+    return files;
   }
 
   /**
@@ -191,5 +254,17 @@ export class SubagentLocator {
    */
   getSubagentsPath(projectId: string, sessionId: string): string {
     return buildSubagentsPath(this.projectsDir, projectId, sessionId);
+  }
+
+  /**
+   * Gets the path to the remote-agents directory (CodeAgent only).
+   *
+   * @param projectId - The project ID
+   * @param sessionId - The session ID
+   * @returns Path to the remote-agents directory
+   */
+  getRemoteAgentsPath(projectId: string, sessionId: string): string {
+    const baseDir = extractBaseDir(projectId);
+    return path.join(this.projectsDir, baseDir, sessionId, 'remote-agents');
   }
 }

@@ -23,6 +23,7 @@ import { totalmem } from 'os';
 import { join } from 'path';
 
 import { initializeIpcHandlers, removeIpcHandlers } from './ipc/handlers';
+import { initProviders } from './services/providers';
 import { getProjectsBasePath, getTodosBasePath } from './utils/pathDecoder';
 
 // Dynamic renderer heap limit — proportional to system RAM so low-end devices
@@ -246,6 +247,9 @@ function reconfigureLocalContextForClaudeRoot(): void {
  */
 function initializeServices(): void {
   logger.info('Initializing services...');
+
+  // Initialize CLI providers (must be before any path resolution)
+  initProviders();
 
   // Initialize SSH connection manager
   sshConnectionManager = new SshConnectionManager();

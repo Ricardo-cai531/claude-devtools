@@ -45,6 +45,7 @@ temp/
 .claude/agent-memory/*
 .claude/plans/*
 claude-dev.tools/*
+.omc
 
 eslint-fix/
 remotion/*

@@ -15,6 +15,9 @@ export * from '@main/types';
 // Re-export notification and config types
 export * from './notifications';
 
+// Re-export CLI provider types
+export * from './cliProvider';
+
 // Re-export visualization types (WaterfallData, WaterfallItem)
 export type * from './visualization';
 

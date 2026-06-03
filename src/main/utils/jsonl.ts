@@ -8,9 +8,12 @@
  */
 
 import { isCommandOutputContent, sanitizeDisplayContent } from '@shared/utils/contentSanitizer';
+import type { CliType, CodeAgentSessionMetadata } from '@shared/types';
+import { DEFAULT_CLI_TYPE } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import * as readline from 'readline';
 
+import { providerRegistry } from '../services/providers';
 import { SessionContentFilter } from '../services/discovery/SessionContentFilter';
 import { LocalFileSystemProvider } from '../services/infrastructure/LocalFileSystemProvider';
 import {
@@ -51,7 +54,8 @@ export { checkMessagesOngoing } from './sessionStateDetection';
  */
 export async function parseJsonlFile(
   filePath: string,
-  fsProvider: FileSystemProvider = defaultProvider
+  fsProvider: FileSystemProvider = defaultProvider,
+  cliType?: CliType
 ): Promise<ParsedMessage[]> {
   const messages: ParsedMessage[] = [];
 
@@ -69,7 +73,7 @@ export async function parseJsonlFile(
     if (!line.trim()) continue;
 
     try {
-      const parsed = parseJsonlLine(line);
+      const parsed = parseJsonlLine(line, cliType);
       if (parsed) {
         messages.push(parsed);
       }
@@ -85,13 +89,13 @@ export async function parseJsonlFile(
  * Parse a single JSONL line into a ParsedMessage.
  * Returns null for invalid/unsupported lines.
  */
-export function parseJsonlLine(line: string): ParsedMessage | null {
+export function parseJsonlLine(line: string, cliType?: CliType): ParsedMessage | null {
   if (!line.trim()) {
     return null;
   }
 
   const entry = JSON.parse(line) as ChatHistoryEntry;
-  return parseChatHistoryEntry(entry);
+  return parseChatHistoryEntry(entry, cliType);
 }
 
 // =============================================================================
@@ -101,13 +105,13 @@ export function parseJsonlLine(line: string): ParsedMessage | null {
 /**
  * Parse a single JSONL entry into a ParsedMessage.
  */
-function parseChatHistoryEntry(entry: ChatHistoryEntry): ParsedMessage | null {
+function parseChatHistoryEntry(entry: ChatHistoryEntry, cliType?: CliType): ParsedMessage | null {
   // Skip entries without uuid (usually metadata)
   if (!entry.uuid) {
     return null;
   }
 
-  const type = parseMessageType(entry.type);
+  const type = parseMessageType(entry.type, cliType);
   if (!type) {
     return null;
   }
@@ -195,25 +199,35 @@ function parseChatHistoryEntry(entry: ChatHistoryEntry): ParsedMessage | null {
 
 /**
  * Parse message type string into enum.
+ * Uses provider's entry type mapping for provider-specific types.
+ * Returns null for unknown types (graceful handling).
  */
-function parseMessageType(type?: string): MessageType | null {
-  switch (type) {
-    case 'user':
-      return 'user';
-    case 'assistant':
-      return 'assistant';
-    case 'system':
-      return 'system';
-    case 'summary':
-      return 'summary';
-    case 'file-history-snapshot':
-      return 'file-history-snapshot';
-    case 'queue-operation':
-      return 'queue-operation';
-    default:
-      // Unknown types are skipped
-      return null;
+function parseMessageType(type?: string, cliType?: CliType): MessageType | null {
+  if (!type) {
+    return null;
   }
+
+  const provider = providerRegistry.get(cliType ?? DEFAULT_CLI_TYPE);
+  const mapping = provider.getEntryTypeMapping();
+
+  // Check if type is in the mapping
+  const mappedType = mapping.typeMapping[type];
+  if (mappedType) {
+    return mappedType as MessageType;
+  }
+
+  // Check if it's a standard conversational type
+  if (mapping.conversationalTypes.has(type)) {
+    return type as MessageType;
+  }
+
+  // Check if it's a metadata type - these are skipped
+  if (mapping.metadataTypes.has(type)) {
+    return null;
+  }
+
+  // Unknown types are skipped (graceful handling for future entry types)
+  return null;
 }
 
 // =============================================================================
@@ -351,6 +365,8 @@ export interface SessionFileMetadata {
   /** Per-phase token breakdown */
   phaseBreakdown?: PhaseTokenBreakdown[];
   hasDisplayableContent: boolean;
+  /** CodeAgent-specific metadata */
+  codeAgentMetadata?: CodeAgentSessionMetadata;
 }
 
 /**
@@ -359,7 +375,8 @@ export interface SessionFileMetadata {
  */
 export async function analyzeSessionFileMetadata(
   filePath: string,
-  fsProvider: FileSystemProvider = defaultProvider
+  fsProvider: FileSystemProvider = defaultProvider,
+  cliType?: CliType
 ): Promise<SessionFileMetadata> {
   if (!(await fsProvider.exists(filePath))) {
     return {
@@ -370,6 +387,9 @@ export async function analyzeSessionFileMetadata(
       hasDisplayableContent: false,
     };
   }
+
+  const provider = providerRegistry.get(cliType ?? DEFAULT_CLI_TYPE);
+  const compactionTypes = provider.getCompactionEntryTypes();
 
   const fileStream = fsProvider.createReadStream(filePath, { encoding: 'utf8' });
   const rl = readline.createInterface({
@@ -399,6 +419,9 @@ export async function analyzeSessionFileMetadata(
 
   let awaitingPostCompaction = false;
 
+  // CodeAgent-specific metadata extraction
+  const codeAgentMetadata: CodeAgentSessionMetadata = {};
+
   for await (const line of rl) {
     const trimmed = line.trim();
     if (!trimmed) {
@@ -412,7 +435,7 @@ export async function analyzeSessionFileMetadata(
       continue;
     }
 
-    const parsed = parseChatHistoryEntry(entry);
+    const parsed = parseChatHistoryEntry(entry, cliType);
     if (!parsed) {
       continue;
     }
@@ -570,9 +593,56 @@ export async function analyzeSessionFileMetadata(
     }
 
     // Context consumption: detect compaction events
-    if (parsed.isCompactSummary) {
+    // Use provider's compaction types instead of hardcoded isCompactSummary
+    if (parsed.isCompactSummary || (entry.type && compactionTypes.has(entry.type))) {
       compactionPhases.push({ pre: lastMainAssistantInputTokens, post: 0 });
       awaitingPostCompaction = true;
+    }
+
+    // CodeAgent-specific metadata extraction
+    // These entry types are not in the standard EntryType union - they're CodeAgent-specific
+    if (cliType === 'codeagent') {
+      const rawEntry = entry as unknown as Record<string, unknown>;
+      const entryType = rawEntry.type as string | undefined;
+
+      if (entryType === 'custom-title' && typeof rawEntry.title === 'string') {
+        codeAgentMetadata.customTitle = rawEntry.title;
+      } else if (entryType === 'ai-title' && typeof rawEntry.title === 'string') {
+        codeAgentMetadata.aiTitle = rawEntry.title;
+      } else if (entryType === 'last-prompt' && typeof rawEntry.prompt === 'string') {
+        codeAgentMetadata.lastPrompt = rawEntry.prompt;
+      } else if (entryType === 'task-summary' && typeof rawEntry.summary === 'string') {
+        codeAgentMetadata.taskSummary = rawEntry.summary;
+      } else if (entryType === 'tag' && typeof rawEntry.tag === 'string') {
+        codeAgentMetadata.tag = rawEntry.tag;
+      } else if (entryType === 'agent-name' && typeof rawEntry.name === 'string') {
+        codeAgentMetadata.agentName = rawEntry.name;
+      } else if (entryType === 'agent-color' && typeof rawEntry.color === 'string') {
+        codeAgentMetadata.agentColor = rawEntry.color;
+      } else if (entryType === 'agent-setting' && typeof rawEntry.setting === 'string') {
+        codeAgentMetadata.agentSetting = rawEntry.setting;
+      } else if (entryType === 'pr-link' && typeof rawEntry.prUrl === 'string') {
+        codeAgentMetadata.prLink = {
+          prNumber: typeof rawEntry.prNumber === 'number' ? rawEntry.prNumber : 0,
+          prUrl: rawEntry.prUrl,
+          prRepository: typeof rawEntry.prRepository === 'string' ? rawEntry.prRepository : '',
+        };
+      } else if (entryType === 'mode' && typeof rawEntry.mode === 'string') {
+        codeAgentMetadata.mode = rawEntry.mode as 'coordinator' | 'normal';
+      } else if (entryType === 'worktree-state') {
+        codeAgentMetadata.worktreeState = {
+          originalCwd: typeof rawEntry.originalCwd === 'string' ? rawEntry.originalCwd : '',
+          worktreePath: typeof rawEntry.worktreePath === 'string' ? rawEntry.worktreePath : '',
+          worktreeName: typeof rawEntry.worktreeName === 'string' ? rawEntry.worktreeName : '',
+          worktreeBranch:
+            typeof rawEntry.worktreeBranch === 'string' ? rawEntry.worktreeBranch : '',
+          originalBranch:
+            typeof rawEntry.originalBranch === 'string' ? rawEntry.originalBranch : '',
+          sessionId: typeof rawEntry.sessionId === 'string' ? rawEntry.sessionId : '',
+        };
+      } else if (entryType === 'thread-goal' && typeof rawEntry.goal === 'string') {
+        codeAgentMetadata.threadGoal = rawEntry.goal;
+      }
     }
   }
 
@@ -644,5 +714,9 @@ export async function analyzeSessionFileMetadata(
     compactionCount: compactionPhases.length > 0 ? compactionPhases.length : undefined,
     phaseBreakdown,
     hasDisplayableContent,
+    codeAgentMetadata:
+      cliType === 'codeagent' && Object.keys(codeAgentMetadata).length > 0
+        ? codeAgentMetadata
+        : undefined,
   };
 }

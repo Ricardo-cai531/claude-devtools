@@ -15,10 +15,10 @@ export const LOCAL_COMMAND_STDOUT_TAG = '<local-command-stdout>';
 export const LOCAL_COMMAND_STDERR_TAG = '<local-command-stderr>';
 
 /** Local command caveat wrapper tag */
-const LOCAL_COMMAND_CAVEAT_TAG = '<local-command-caveat>';
+export const LOCAL_COMMAND_CAVEAT_TAG = '<local-command-caveat>';
 
 /** System reminder wrapper tag */
-const SYSTEM_REMINDER_TAG = '<system-reminder>';
+export const SYSTEM_REMINDER_TAG = '<system-reminder>';
 
 // =============================================================================
 // Empty Output Tags

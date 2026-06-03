@@ -9,6 +9,7 @@
  * - get-session-metrics: Get metrics for a session
  */
 
+import { DEFAULT_CLI_TYPE, type CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 import { type IpcMain, type IpcMainInvokeEvent } from 'electron';
 
@@ -80,7 +81,8 @@ export function removeSessionHandlers(ipcMain: IpcMain): void {
  */
 async function handleGetSessions(
   _event: IpcMainInvokeEvent,
-  projectId: string
+  projectId: string,
+  cliType?: string
 ): Promise<Session[]> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -90,7 +92,8 @@ async function handleGetSessions(
     }
 
     const { projectScanner } = registry.getActive();
-    const sessions = await projectScanner.listSessions(validatedProject.value!);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    const sessions = await projectScanner.listSessions(validatedProject.value!, effectiveCliType);
     return sessions;
   } catch (error) {
     logger.error(`Error in get-sessions for project ${projectId}:`, error);
@@ -107,7 +110,8 @@ async function handleGetSessionsPaginated(
   projectId: string,
   cursor: string | null,
   limit?: number,
-  options?: SessionsPaginationOptions
+  options?: SessionsPaginationOptions,
+  cliType?: string
 ): Promise<PaginatedSessionsResult> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -120,11 +124,13 @@ async function handleGetSessionsPaginated(
 
     const { projectScanner } = registry.getActive();
     const safeLimit = coercePageLimit(limit, 20);
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const result = await projectScanner.listSessionsPaginated(
       validatedProject.value!,
       cursor,
       safeLimit,
-      options
+      options,
+      effectiveCliType
     );
     return result;
   } catch (error) {
@@ -142,7 +148,8 @@ async function handleGetSessionsByIds(
   _event: IpcMainInvokeEvent,
   projectId: string,
   sessionIds: string[],
-  options?: SessionsByIdsOptions
+  options?: SessionsByIdsOptions,
+  cliType?: string
 ): Promise<Session[]> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -177,9 +184,15 @@ async function handleGetSessionsByIds(
     const { projectScanner } = registry.getActive();
     const fsType = projectScanner.getFileSystemProvider().type;
     const metadataLevel = options?.metadataLevel ?? (fsType === 'ssh' ? 'light' : 'deep');
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const results = await Promise.all(
       validIds.map((id) =>
-        projectScanner.getSessionWithOptions(validatedProject.value!, id, { metadataLevel })
+        projectScanner.getSessionWithOptions(
+          validatedProject.value!,
+          id,
+          { metadataLevel },
+          effectiveCliType
+        )
       )
     );
 
@@ -199,7 +212,8 @@ async function handleGetSessionDetail(
   _event: IpcMainInvokeEvent,
   projectId: string,
   sessionId: string,
-  knownFingerprint?: string
+  knownFingerprint?: string,
+  cliType?: string
 ): Promise<SessionDetailResponse | null> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -211,6 +225,7 @@ async function handleGetSessionDetail(
       return null;
     }
 
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const { projectScanner, sessionParser, subagentResolver, chunkBuilder, dataCache } =
       registry.getActive();
 
@@ -223,7 +238,11 @@ async function handleGetSessionDetail(
     // that survives manual refresh for up to 10 minutes (the TTL).
     let fingerprint: string | undefined;
     try {
-      const filePath = projectScanner.getSessionPath(safeProjectId, safeSessionId);
+      const filePath = projectScanner.getSessionPath(
+        safeProjectId,
+        safeSessionId,
+        effectiveCliType
+      );
       const stats = await projectScanner.getFileSystemProvider().stat(filePath);
       fingerprint = `${stats.mtimeMs}-${stats.size}`;
     } catch {
@@ -250,23 +269,31 @@ async function handleGetSessionDetail(
     if (!sessionDetail) {
       const fsType = projectScanner.getFileSystemProvider().type;
       // In SSH mode, avoid an extra deep metadata scan before full parse.
-      const session = await projectScanner.getSessionWithOptions(safeProjectId, safeSessionId, {
-        metadataLevel: fsType === 'ssh' ? 'light' : 'deep',
-      });
+      const session = await projectScanner.getSessionWithOptions(
+        safeProjectId,
+        safeSessionId,
+        { metadataLevel: fsType === 'ssh' ? 'light' : 'deep' },
+        effectiveCliType
+      );
       if (!session) {
         logger.error(`Session not found: ${sessionId}`);
         return null;
       }
 
       // Parse session messages
-      const parsedSession = await sessionParser.parseSession(safeProjectId, safeSessionId);
+      const parsedSession = await sessionParser.parseSession(
+        safeProjectId,
+        safeSessionId,
+        effectiveCliType
+      );
 
       // Resolve subagents
       const subagents = await subagentResolver.resolveSubagents(
         safeProjectId,
         safeSessionId,
         parsedSession.taskCalls,
-        parsedSession.messages
+        parsedSession.messages,
+        effectiveCliType
       );
       session.hasSubagents = subagents.length > 0;
 
@@ -304,7 +331,8 @@ async function handleGetSessionDetail(
 async function handleGetSessionGroups(
   _event: IpcMainInvokeEvent,
   projectId: string,
-  sessionId: string
+  sessionId: string,
+  cliType?: string
 ): Promise<ConversationGroup[]> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -315,19 +343,25 @@ async function handleGetSessionGroups(
       );
       return [];
     }
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const { sessionParser, subagentResolver, chunkBuilder } = registry.getActive();
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
 
     // Parse session messages
-    const parsedSession = await sessionParser.parseSession(safeProjectId, safeSessionId);
+    const parsedSession = await sessionParser.parseSession(
+      safeProjectId,
+      safeSessionId,
+      effectiveCliType
+    );
 
     // Resolve subagents
     const subagents = await subagentResolver.resolveSubagents(
       safeProjectId,
       safeSessionId,
       parsedSession.taskCalls,
-      parsedSession.messages
+      parsedSession.messages,
+      effectiveCliType
     );
 
     // Build conversation groups using the new API
@@ -347,7 +381,8 @@ async function handleGetSessionGroups(
 async function handleGetSessionMetrics(
   _event: IpcMainInvokeEvent,
   projectId: string,
-  sessionId: string
+  sessionId: string,
+  cliType?: string
 ): Promise<SessionMetrics | null> {
   try {
     const validatedProject = validateProjectId(projectId);
@@ -355,6 +390,7 @@ async function handleGetSessionMetrics(
     if (!validatedProject.valid || !validatedSession.valid) {
       return null;
     }
+    const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
     const { sessionParser, dataCache } = registry.getActive();
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
@@ -368,7 +404,11 @@ async function handleGetSessionMetrics(
     }
 
     // Parse session to get metrics
-    const parsedSession = await sessionParser.parseSession(safeProjectId, safeSessionId);
+    const parsedSession = await sessionParser.parseSession(
+      safeProjectId,
+      safeSessionId,
+      effectiveCliType
+    );
     return parsedSession.metrics;
   } catch (error) {
     logger.error(`Error in get-session-metrics for ${projectId}/${sessionId}:`, error);
@@ -383,13 +423,14 @@ async function handleGetSessionMetrics(
 async function handleGetWaterfallData(
   _event: IpcMainInvokeEvent,
   projectId: string,
-  sessionId: string
+  sessionId: string,
+  cliType?: string
 ): Promise<WaterfallData | null> {
   try {
     // Waterfall always wants the full payload — no knownFingerprint passed,
     // so an `unchanged` sentinel cannot be returned at runtime. The narrowing
     // below is purely for type safety.
-    const detail = await handleGetSessionDetail(_event, projectId, sessionId);
+    const detail = await handleGetSessionDetail(_event, projectId, sessionId, undefined, cliType);
     if (!detail || 'unchanged' in detail) {
       return null;
     }

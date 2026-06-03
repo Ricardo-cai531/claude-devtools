@@ -29,6 +29,7 @@ import type {
   OpenTargetId,
   PaginatedSessionsResult,
   Project,
+  ProviderInfo,
   RepositoryGroup,
   SearchSessionsResult,
   Session,
@@ -186,6 +187,8 @@ export class HttpAPIClient implements ElectronAPI {
   // ---------------------------------------------------------------------------
 
   getAppVersion = (): Promise<string> => this.get<string>('/api/version');
+
+  getProviders = (): Promise<ProviderInfo[]> => this.get<ProviderInfo[]>('/api/providers');
 
   getProjects = (): Promise<Project[]> => this.get<Project[]>('/api/projects');
 

@@ -3,6 +3,7 @@
  */
 
 import { api } from '@renderer/api';
+import type { CliType } from '@shared/types';
 
 import { getSessionResetState } from '../utils/stateResetHelpers';
 
@@ -51,7 +52,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
   fetchProjects: async () => {
     set({ projectsLoading: true, projectsError: null });
     try {
-      const projects = await api.getProjects();
+      const cliType: CliType = get().selectedCliType;
+      const projects = await api.getProjects(cliType);
       // Sort by most recent session (descending)
       const sorted = [...projects].sort(
         (a, b) => (b.mostRecentSession ?? 0) - (a.mostRecentSession ?? 0)
