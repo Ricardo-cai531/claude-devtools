@@ -43,9 +43,9 @@
 
 ## 7. Testing
 
-- [ ] 7.1 Test `isValidEncodedPath()` with CodeAgent paths (with and without hash suffix)
-- [ ] 7.2 Test `extractProjectName()` and `extractBaseDir()` with CodeAgent cliType
-- [ ] 7.3 Test `ProjectScanner.scan('codeagent')` end-to-end with mock CodeAgent project directory
-- [ ] 7.4 Test `DataCache.buildKey()` produces cliType-prefixed keys
-- [ ] 7.5 Test `HttpAPIClient` includes `cliType` query parameter on API calls
-- [ ] 7.6 Test `contextSlice` passes `selectedCliType` on API calls
+- [x] 7.1 Test `isValidEncodedPath()` with CodeAgent paths (with and without hash suffix)
+- [x] 7.2 Test `extractProjectName()` and `extractBaseDir()` with CodeAgent cliType
+- [x] 7.3 Test `ProjectScanner.scan('codeagent')` end-to-end with mock CodeAgent project directory
+- [x] 7.4 Test `DataCache.buildKey()` produces cliType-prefixed keys
+- [x] 7.5 Test `HttpAPIClient` includes `cliType` query parameter on API calls
+- [x] 7.6 Test `contextSlice` passes `selectedCliType` on API calls

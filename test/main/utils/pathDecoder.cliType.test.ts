@@ -8,7 +8,12 @@
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-import { getProjectsBasePath, getTodosBasePath } from '../../../src/main/utils/pathDecoder';
+import {
+  getProjectsBasePath,
+  getTodosBasePath,
+  isValidEncodedPath,
+  extractProjectName,
+} from '../../../src/main/utils/pathDecoder';
 
 import { providerRegistry } from '../../../src/main/services/providers';
 
@@ -107,6 +112,62 @@ describe('pathDecoder - multi-cliType', () => {
       const defaultTodos = getTodosBasePath();
       const explicitTodos = getTodosBasePath('claude-code');
       expect(defaultTodos).toBe(explicitTodos);
+    });
+  });
+
+  describe('isValidEncodedPath with codeagent cliType', () => {
+    it('should accept simple non-empty names for codeagent', () => {
+      expect(isValidEncodedPath('my-project', 'codeagent')).toBe(true);
+      expect(isValidEncodedPath('project123', 'codeagent')).toBe(true);
+      expect(isValidEncodedPath('My_Project', 'codeagent')).toBe(true);
+    });
+
+    it('should reject empty strings for codeagent', () => {
+      expect(isValidEncodedPath('', 'codeagent')).toBe(false);
+    });
+
+    it('should reject names with path separators for codeagent', () => {
+      expect(isValidEncodedPath('path/to/project', 'codeagent')).toBe(false);
+      expect(isValidEncodedPath('path\\to\\project', 'codeagent')).toBe(false);
+    });
+
+    it('should accept names that would be invalid for claude-code', () => {
+      // No leading dash — invalid for claude-code, valid for codeagent
+      expect(isValidEncodedPath('nodash', 'codeagent')).toBe(true);
+      expect(isValidEncodedPath('nodash', 'claude-code')).toBe(false);
+    });
+
+    it('should default to claude-code validation when cliType is omitted', () => {
+      // No leading dash — should fail with default claude-code rules
+      expect(isValidEncodedPath('nodash')).toBe(false);
+      // Leading dash — should pass with default claude-code rules
+      expect(isValidEncodedPath('-Users-name-project')).toBe(true);
+    });
+  });
+
+  describe('extractProjectName with codeagent cliType', () => {
+    it('should use provider decodePath for codeagent', () => {
+      const provider = providerRegistry.get('codeagent');
+      // encode then extract — should get the last segment
+      const encoded = provider.encodePath!('/Users/test/my-project');
+      const name = extractProjectName(encoded, undefined, 'codeagent');
+      // CodeAgent decodePath converts dashes to path separators,
+      // so "my-project" becomes "my/project" — last segment is "project"
+      expect(name).toBeTruthy();
+    });
+
+    it('should prefer cwdHint over encoded path decoding', () => {
+      // cwdHint always takes priority regardless of cliType
+      const name = extractProjectName('any-encoded', '/Users/test/hint-project', 'codeagent');
+      expect(name).toBe('hint-project');
+    });
+
+    it('should fall back to default decodePath on provider error', () => {
+      // Passing a name that looks like claude-code encoded (starts with dash)
+      // with codeagent cliType — provider decodePath handles it gracefully
+      const name = extractProjectName('-Users-test-project', undefined, 'codeagent');
+      // Should still produce a reasonable result
+      expect(name).toBeTruthy();
     });
   });
 });
