@@ -333,9 +333,10 @@ export const createContextSlice: StateCreator<AppState, [], [], ContextSlice> = 
       // Wrapped in try/catch so fetch failures don't wipe valid snapshot data.
       // IPC handlers return [] on SSH scan failure — we must guard against that.
       try {
+        const cliType = get().selectedCliType;
         const [freshProjects, freshRepoGroups] = await Promise.all([
-          api.getProjects(),
-          api.getRepositoryGroups(),
+          api.getProjects(cliType),
+          api.getRepositoryGroups(cliType),
         ]);
 
         if (targetSnapshot) {

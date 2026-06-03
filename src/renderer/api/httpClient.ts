@@ -50,6 +50,7 @@ import type {
   WslClaudeRootCandidate,
 } from '@shared/types';
 import type { AgentConfig } from '@shared/types/api';
+import type { CliType } from '@shared/types/cliProvider';
 
 export class HttpAPIClient implements ElectronAPI {
   private baseUrl: string;
@@ -192,16 +193,27 @@ export class HttpAPIClient implements ElectronAPI {
 
   clearProviderCaches = (): Promise<void> => this.post<void>('/api/clear-provider-caches');
 
-  getProjects = (): Promise<Project[]> => this.get<Project[]>('/api/projects');
+  /** Append cliType query param if provided and not claude-code */
+  private withCliType(basePath: string, cliType?: string): string {
+    if (cliType && cliType !== 'claude-code') {
+      const sep = basePath.includes('?') ? '&' : '?';
+      return `${basePath}${sep}cliType=${encodeURIComponent(cliType)}`;
+    }
+    return basePath;
+  }
 
-  getSessions = (projectId: string): Promise<Session[]> =>
-    this.get<Session[]>(`/api/projects/${encodeURIComponent(projectId)}/sessions`);
+  getProjects = (cliType?: CliType): Promise<Project[]> =>
+    this.get<Project[]>(this.withCliType('/api/projects', cliType));
+
+  getSessions = (projectId: string, cliType?: CliType): Promise<Session[]> =>
+    this.get<Session[]>(this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions`, cliType));
 
   getSessionsPaginated = (
     projectId: string,
     cursor: string | null,
     limit?: number,
-    options?: SessionsPaginationOptions
+    options?: SessionsPaginationOptions,
+    cliType?: CliType
   ): Promise<PaginatedSessionsResult> => {
     const params = new URLSearchParams();
     if (cursor) params.set('cursor', cursor);
@@ -212,70 +224,74 @@ export class HttpAPIClient implements ElectronAPI {
     const qs = params.toString();
     const encodedId = encodeURIComponent(projectId);
     const path = `/api/projects/${encodedId}/sessions-paginated`;
-    return this.get<PaginatedSessionsResult>(qs ? `${path}?${qs}` : path);
+    const fullPath = qs ? `${path}?${qs}` : path;
+    return this.get<PaginatedSessionsResult>(this.withCliType(fullPath, cliType));
   };
 
   searchSessions = (
     projectId: string,
     query: string,
-    maxResults?: number
+    maxResults?: number,
+    cliType?: CliType
   ): Promise<SearchSessionsResult> => {
     const params = new URLSearchParams({ q: query });
     if (maxResults) params.set('maxResults', String(maxResults));
     return this.get<SearchSessionsResult>(
-      `/api/projects/${encodeURIComponent(projectId)}/search?${params}`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/search?${params}`, cliType)
     );
   };
 
-  searchAllProjects = (query: string, maxResults?: number): Promise<SearchSessionsResult> => {
+  searchAllProjects = (query: string, maxResults?: number, cliType?: CliType): Promise<SearchSessionsResult> => {
     const params = new URLSearchParams({ q: query });
     if (maxResults) params.set('maxResults', String(maxResults));
-    return this.get<SearchSessionsResult>(`/api/search?${params}`);
+    return this.get<SearchSessionsResult>(this.withCliType(`/api/search?${params}`, cliType));
   };
 
-  findSessionById = (sessionId: string): Promise<FindSessionByIdResult> =>
-    this.get<FindSessionByIdResult>(`/api/sessions/${encodeURIComponent(sessionId)}/locate`);
+  findSessionById = (sessionId: string, cliType?: CliType): Promise<FindSessionByIdResult> =>
+    this.get<FindSessionByIdResult>(this.withCliType(`/api/sessions/${encodeURIComponent(sessionId)}/locate`, cliType));
 
-  findSessionsByPartialId = (fragment: string): Promise<FindSessionsByPartialIdResult> =>
+  findSessionsByPartialId = (fragment: string, cliType?: CliType): Promise<FindSessionsByPartialIdResult> =>
     this.get<FindSessionsByPartialIdResult>(
-      `/api/sessions/search-by-id/${encodeURIComponent(fragment)}`
+      this.withCliType(`/api/sessions/search-by-id/${encodeURIComponent(fragment)}`, cliType)
     );
 
-  getSessionDetail = (projectId: string, sessionId: string): Promise<SessionDetail | null> =>
+  getSessionDetail = (projectId: string, sessionId: string, knownFingerprint?: string, cliType?: CliType): Promise<SessionDetail | null> =>
     this.get<SessionDetail | null>(
-      `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}`, cliType)
     );
 
-  getSessionMetrics = (projectId: string, sessionId: string): Promise<SessionMetrics | null> =>
+  getSessionMetrics = (projectId: string, sessionId: string, cliType?: CliType): Promise<SessionMetrics | null> =>
     this.get<SessionMetrics | null>(
-      `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/metrics`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/metrics`, cliType)
     );
 
-  getWaterfallData = (projectId: string, sessionId: string): Promise<WaterfallData | null> =>
+  getWaterfallData = (projectId: string, sessionId: string, cliType?: CliType): Promise<WaterfallData | null> =>
     this.get<WaterfallData | null>(
-      `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/waterfall`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/waterfall`, cliType)
     );
 
   getSubagentDetail = (
     projectId: string,
     sessionId: string,
-    subagentId: string
+    subagentId: string,
+    cliType?: CliType
   ): Promise<SubagentDetail | null> =>
     this.get<SubagentDetail | null>(
-      `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/subagents/${encodeURIComponent(subagentId)}`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/subagents/${encodeURIComponent(subagentId)}`, cliType)
     );
 
-  getSessionGroups = (projectId: string, sessionId: string): Promise<ConversationGroup[]> =>
+  getSessionGroups = (projectId: string, sessionId: string, cliType?: CliType): Promise<ConversationGroup[]> =>
     this.get<ConversationGroup[]>(
-      `/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/groups`
+      this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions/${encodeURIComponent(sessionId)}/groups`, cliType)
     );
 
   getSessionsByIds = (
     projectId: string,
     sessionIds: string[],
-    options?: SessionsByIdsOptions
+    options?: SessionsByIdsOptions,
+    cliType?: CliType
   ): Promise<Session[]> =>
-    this.post<Session[]>(`/api/projects/${encodeURIComponent(projectId)}/sessions-by-ids`, {
+    this.post<Session[]>(this.withCliType(`/api/projects/${encodeURIComponent(projectId)}/sessions-by-ids`, cliType), {
       sessionIds,
       metadataLevel: options?.metadataLevel,
     });
@@ -284,11 +300,11 @@ export class HttpAPIClient implements ElectronAPI {
   // Repository grouping
   // ---------------------------------------------------------------------------
 
-  getRepositoryGroups = (): Promise<RepositoryGroup[]> =>
-    this.get<RepositoryGroup[]>('/api/repository-groups');
+  getRepositoryGroups = (cliType?: CliType): Promise<RepositoryGroup[]> =>
+    this.get<RepositoryGroup[]>(this.withCliType('/api/repository-groups', cliType));
 
-  getWorktreeSessions = (worktreeId: string): Promise<Session[]> =>
-    this.get<Session[]>(`/api/worktrees/${encodeURIComponent(worktreeId)}/sessions`);
+  getWorktreeSessions = (worktreeId: string, cliType?: CliType): Promise<Session[]> =>
+    this.get<Session[]>(this.withCliType(`/api/worktrees/${encodeURIComponent(worktreeId)}/sessions`, cliType));
 
   // ---------------------------------------------------------------------------
   // Validation

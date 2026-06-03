@@ -23,23 +23,23 @@
 
 ## 4. Cache — cliType-aware keys and invalidation
 
-- [ ] 4.1 Update `DataCache.buildKey()` to accept optional `cliType` and include it as prefix in cache key (e.g., `codeagent:projectId:sessionId`)
-- [ ] 4.2 Update all `DataCache.buildKey()` call sites in `sessions.ts` IPC handlers to pass `effectiveCliType`
-- [ ] 4.3 Add `clearSearchCache()` method to `ProjectScanner` or expose `searchProjectCache` clearing
-- [ ] 4.4 Add IPC handler or method to clear caches on provider switch (called from `setSelectedCliType` flow)
+- [x] 4.1 Update `DataCache.buildKey()` to accept optional `cliType` and include it as prefix in cache key (e.g., `codeagent:projectId:sessionId`)
+- [x] 4.2 Update all `DataCache.buildKey()` call sites in `sessions.ts` IPC handlers to pass `effectiveCliType`
+- [x] 4.3 Add `clearSearchCache()` method to `ProjectScanner` or expose `searchProjectCache` clearing
+- [x] 4.4 Add IPC handler or method to clear caches on provider switch (called from `setSelectedCliType` flow)
 
 ## 5. HttpAPIClient — cliType parameter on API methods
 
-- [ ] 5.1 Add `cliType` optional parameter to `getProjects()`, `getSessions()`, `getSessionsPaginated()`, `getRepositoryGroups()`, `getWorktreeSessions()` in `HttpAPIClient`
-- [ ] 5.2 Add `cliType` optional parameter to `searchSessions()`, `searchAllProjects()`, `findSessionById()`, `findSessionsByPartialId()` in `HttpAPIClient`
-- [ ] 5.3 Add `cliType` optional parameter to `getSessionDetail()`, `getSessionMetrics()`, `getWaterfallData()`, `getSubagentDetail()`, `getSessionsByIds()` in `HttpAPIClient`
-- [ ] 5.4 Update `ElectronAPI` type in `@shared/types` to include `cliType` parameters matching preload and HttpAPIClient signatures
+- [x] 5.1 Add `cliType` optional parameter to `getProjects()`, `getSessions()`, `getSessionsPaginated()`, `getRepositoryGroups()`, `getWorktreeSessions()` in `HttpAPIClient`
+- [x] 5.2 Add `cliType` optional parameter to `searchSessions()`, `searchAllProjects()`, `findSessionById()`, `findSessionsByPartialId()` in `HttpAPIClient`
+- [x] 5.3 Add `cliType` optional parameter to `getSessionDetail()`, `getSessionMetrics()`, `getWaterfallData()`, `getSubagentDetail()`, `getSessionsByIds()` in `HttpAPIClient`
+- [x] 5.4 Update `ElectronAPI` type in `@shared/types` to include `cliType` parameters matching preload and HttpAPIClient signatures
 
 ## 6. Renderer store — cliType passthrough on context switches
 
-- [ ] 6.1 Update `contextSlice` to read `selectedCliType` from store and pass it to `api.getProjects()` and `api.getRepositoryGroups()` calls during context switch
-- [ ] 6.2 Verify `cliSlice.setSelectedCliType()` correctly resets state and triggers `fetchProjects()` with the new provider type
-- [ ] 6.3 Add cache invalidation trigger in `setSelectedCliType()` flow — call new IPC method to clear main-process caches
+- [x] 6.1 Update `contextSlice` to read `selectedCliType` from store and pass it to `api.getProjects()` and `api.getRepositoryGroups()` calls during context switch
+- [x] 6.2 Verify `cliSlice.setSelectedCliType()` correctly resets state and triggers `fetchProjects()` with the new provider type
+- [x] 6.3 Add cache invalidation trigger in `setSelectedCliType()` flow — call new IPC method to clear main-process caches
 
 ## 7. Testing
 

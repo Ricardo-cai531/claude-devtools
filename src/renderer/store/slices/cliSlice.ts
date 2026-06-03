@@ -87,6 +87,10 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
       selectedWorktreeId: null,
     });
 
+    // Clear main-process caches for the new provider
+    // This ensures stale DataCache entries and searchProjectCache are not reused
+    void window.electronAPI.clearProviderCaches();
+
     // Fetch projects for the new provider
     // This will trigger a cascade: fetchProjects -> selectProject -> fetchSessions
     void state.fetchProjects();
