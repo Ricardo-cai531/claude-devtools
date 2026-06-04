@@ -6,10 +6,18 @@
  */
 
 import * as path from 'path';
+import { Readable } from 'stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectScanner } from '../../../../src/main/services/discovery/ProjectScanner';
 import { providerRegistry } from '../../../../src/main/services/providers';
+
+import type {
+  FileSystemProvider,
+  FsDirent,
+  FsStatResult,
+  ReadStreamOptions,
+} from '../../../../src/main/services/infrastructure/FileSystemProvider';
 
 // =============================================================================
 // Mocks
@@ -24,6 +32,59 @@ vi.mock('../../../../src/main/services/infrastructure/LocalFileSystemProvider', 
     readFile: vi.fn().mockResolvedValue(''),
   })),
 }));
+
+function createDirent(name: string, type: 'file' | 'directory'): FsDirent {
+  return {
+    name,
+    isFile: () => type === 'file',
+    isDirectory: () => type === 'directory',
+    mtimeMs: 1_700_000_000_000,
+    birthtimeMs: 1_700_000_000_000,
+    size: type === 'file' ? 128 : 0,
+  };
+}
+
+function createStat(type: 'file' | 'directory'): FsStatResult {
+  return {
+    size: type === 'file' ? 128 : 0,
+    mtimeMs: 1_700_000_000_000,
+    birthtimeMs: 1_700_000_000_000,
+    isFile: () => type === 'file',
+    isDirectory: () => type === 'directory',
+  };
+}
+
+function createMemoryFs(entries: Record<string, FsDirent[]>): FileSystemProvider {
+  const normalizedEntries = new Map(
+    Object.entries(entries).map(([key, value]) => [path.normalize(key), value])
+  );
+  const filePaths = new Set<string>();
+
+  for (const [dirPath, dirEntries] of normalizedEntries.entries()) {
+    for (const entry of dirEntries) {
+      if (entry.isFile()) {
+        filePaths.add(path.join(dirPath, entry.name));
+      }
+    }
+  }
+
+  return {
+    type: 'ssh',
+    exists: vi.fn(async (filePath: string) => {
+      const normalized = path.normalize(filePath);
+      return normalizedEntries.has(normalized) || filePaths.has(normalized);
+    }),
+    readFile: vi.fn(async () => ''),
+    stat: vi.fn(async (filePath: string) =>
+      filePaths.has(path.normalize(filePath)) ? createStat('file') : createStat('directory')
+    ),
+    readdir: vi.fn(async (dirPath: string) => normalizedEntries.get(path.normalize(dirPath)) ?? []),
+    createReadStream: vi.fn((_filePath: string, _opts?: ReadStreamOptions) =>
+      Readable.from([''])
+    ),
+    dispose: vi.fn(),
+  };
+}
 
 // =============================================================================
 // Tests
@@ -100,6 +161,59 @@ describe('ProjectScanner - multi-provider', () => {
       const scanner = new ProjectScanner('claude-code');
       const projects = await scanner.scan();
       expect(projects).toEqual([]);
+    });
+  });
+
+  describe('provider-scoped discovery', () => {
+    it('should use the scanner cliType when scan is called without cliType', async () => {
+      const codeagentProjectsDir = path.join('virtual', 'codeagent', 'projects');
+      const codeagentTodosDir = path.join('virtual', 'codeagent', 'todos');
+      const projectDir = 'codeagent-project';
+      const sessionFile = '11111111-1111-4111-8111-111111111111.jsonl';
+      const fsProvider = createMemoryFs({
+        [codeagentProjectsDir]: [createDirent(projectDir, 'directory')],
+        [path.join(codeagentProjectsDir, projectDir)]: [createDirent(sessionFile, 'file')],
+      });
+
+      const scanner = new ProjectScanner(
+        'codeagent',
+        codeagentProjectsDir,
+        codeagentTodosDir,
+        fsProvider
+      );
+
+      const projects = await scanner.scan();
+
+      expect(projects).toHaveLength(1);
+      expect(projects[0].id).toBe(projectDir);
+      expect(projects[0].sessions).toEqual(['11111111-1111-4111-8111-111111111111']);
+      expect(fsProvider.readdir).toHaveBeenCalledWith(codeagentProjectsDir);
+    });
+
+    it('should not fall back to claude-code when the selected provider directory is missing', async () => {
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const codeagentProjectsDir = path.join('virtual', 'codeagent', 'projects');
+      const claudeProjectsDir = path.join('virtual', 'claude', 'projects');
+      const claudeProjectDir = '-Users-test-claude-project';
+      const fsProvider = createMemoryFs({
+        [claudeProjectsDir]: [createDirent(claudeProjectDir, 'directory')],
+      });
+
+      const scanner = new ProjectScanner(
+        'codeagent',
+        codeagentProjectsDir,
+        path.join('virtual', 'codeagent', 'todos'),
+        fsProvider
+      );
+
+      try {
+        const projects = await scanner.scan();
+
+        expect(projects).toEqual([]);
+        expect(fsProvider.readdir).not.toHaveBeenCalledWith(claudeProjectsDir);
+      } finally {
+        warnSpy.mockRestore();
+      }
     });
   });
 

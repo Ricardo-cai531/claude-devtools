@@ -23,6 +23,10 @@ export interface SessionCacheEntry {
   timestamp: number;
 }
 
+export function buildSessionCacheKey(cliType: CliType, projectId: string): string {
+  return `${cliType}:${projectId}`;
+}
+
 export interface ProjectSlice {
   // State
   projects: Project[];
@@ -51,9 +55,12 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
   // Fetch all projects from main process
   fetchProjects: async () => {
     set({ projectsLoading: true, projectsError: null });
+    const cliType: CliType = get().selectedCliType;
     try {
-      const cliType: CliType = get().selectedCliType;
       const projects = await api.getProjects(cliType);
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
       // Sort by most recent session (descending)
       const sorted = [...projects].sort(
         (a, b) => (b.mostRecentSession ?? 0) - (a.mostRecentSession ?? 0)
@@ -69,7 +76,8 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
 
   // Select a project and fetch its sessions (paginated)
   selectProject: (id: string) => {
-    const cached = get()._sessionCache.get(id);
+    const cacheKey = buildSessionCacheKey(get().selectedCliType, id);
+    const cached = get()._sessionCache.get(cacheKey);
 
     if (cached) {
       set({
@@ -87,7 +95,7 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         sessionDetailError: null,
       });
       // Invalidate stale cache so fetchSessionsInitial() overwrites with fresh data
-      get()._sessionCache.delete(id);
+      get()._sessionCache.delete(cacheKey);
     } else {
       set({
         selectedProjectId: id,

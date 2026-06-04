@@ -58,6 +58,57 @@ describe('Global Search - ProjectScanner.searchAllProjects', () => {
       expect(mockScan).toHaveBeenCalledOnce();
     });
 
+    it('should keep cached project lists scoped by cliType', async () => {
+      const now = Date.now();
+      const claudeProjects: Project[] = [
+        {
+          id: '-Users-test-claude',
+          path: '/Users/test/claude',
+          name: 'Claude',
+          sessions: ['claude-session'],
+          createdAt: now,
+        },
+      ];
+      const codeagentProjects: Project[] = [
+        {
+          id: 'codeagent-project',
+          path: '/Users/test/codeagent',
+          name: 'CodeAgent',
+          sessions: ['codeagent-session'],
+          createdAt: now,
+        },
+      ];
+
+      mockScan.mockImplementation((cliType: string) =>
+        Promise.resolve(cliType === 'codeagent' ? codeagentProjects : claudeProjects)
+      );
+      mockSearchSessions.mockResolvedValue({
+        results: [],
+        totalMatches: 0,
+        sessionsSearched: 1,
+        query: 'test',
+      } satisfies SearchSessionsResult);
+
+      await projectScanner.searchAllProjects('test', 50, 'claude-code');
+      await projectScanner.searchAllProjects('test', 50, 'codeagent');
+
+      expect(mockScan).toHaveBeenCalledTimes(2);
+      expect(mockScan).toHaveBeenNthCalledWith(1, 'claude-code');
+      expect(mockScan).toHaveBeenNthCalledWith(2, 'codeagent');
+      expect(mockSearchSessions).toHaveBeenCalledWith(
+        '-Users-test-claude',
+        'test',
+        50,
+        expect.any(String)
+      );
+      expect(mockSearchSessions).toHaveBeenCalledWith(
+        'codeagent-project',
+        'test',
+        50,
+        expect.any(String)
+      );
+    });
+
     it('should search across multiple projects and merge results', async () => {
       const now = Date.now();
 

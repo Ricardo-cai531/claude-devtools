@@ -223,6 +223,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
     repositoryGroups,
     fetchRepositoryGroups,
     selectRepository,
+    selectedCliType,
   } = useStore(
     useShallow((s) => ({
       commandPaletteOpen: s.commandPaletteOpen,
@@ -232,6 +233,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
       repositoryGroups: s.repositoryGroups,
       fetchRepositoryGroups: s.fetchRepositoryGroups,
       selectRepository: s.selectRepository,
+      selectedCliType: s.selectedCliType,
     }))
   );
 
@@ -248,6 +250,11 @@ export const CommandPalette = (): React.JSX.Element | null => {
     FindSessionsByPartialIdResult['results']
   >([]);
   const latestSearchRequestRef = useRef(0);
+  const latestCliTypeRef = useRef(selectedCliType);
+
+  useEffect(() => {
+    latestCliTypeRef.current = selectedCliType;
+  }, [selectedCliType]);
 
   // Memoize query classification to avoid redundant calls per render
   const queryIsUUID = useMemo(() => isUUID(query), [query]);
@@ -348,16 +355,25 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      const requestCliType = selectedCliType;
       try {
-        const result = await api.findSessionById(query.trim());
-        if (latestSearchRequestRef.current !== requestId) return;
+        const result = await api.findSessionById(query.trim(), requestCliType);
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        )
+          return;
         setSessionIdMatch(result);
         setSessionResults([]);
         setTotalMatches(0);
         setSearchIsPartial(false);
         setSelectedIndex(0);
       } catch (error) {
-        if (latestSearchRequestRef.current !== requestId) return;
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        )
+          return;
         logger.error('Session ID lookup error:', error);
         setSessionIdMatch(null);
       } finally {
@@ -368,7 +384,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
     }, 50);
 
     return () => clearTimeout(timeoutId);
-  }, [query, commandPaletteOpen, queryIsUUID]);
+  }, [query, commandPaletteOpen, queryIsUUID, selectedCliType]);
 
   // Detect partial session ID fragment and look up matching sessions
   useEffect(() => {
@@ -383,13 +399,22 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      const requestCliType = selectedCliType;
       try {
-        const result = await api.findSessionsByPartialId(query.trim());
-        if (latestSearchRequestRef.current !== requestId) return;
+        const result = await api.findSessionsByPartialId(query.trim(), requestCliType);
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        )
+          return;
         setPartialIdMatches(result.results);
         setSelectedIndex(0);
       } catch (error) {
-        if (latestSearchRequestRef.current !== requestId) return;
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        )
+          return;
         logger.error('Partial session ID lookup error:', error);
         setPartialIdMatches([]);
       } finally {
@@ -400,7 +425,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [query, commandPaletteOpen, queryIsFragment]);
+  }, [query, commandPaletteOpen, queryIsFragment, selectedCliType]);
 
   // Search sessions with debounce (only in session mode, skip when session ID detected)
   useEffect(() => {
@@ -426,11 +451,15 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      const requestCliType = selectedCliType;
       try {
         const searchResult = globalSearchEnabled
-          ? await api.searchAllProjects(query.trim(), 50)
-          : await api.searchSessions(selectedProjectId!, query.trim(), 50);
-        if (latestSearchRequestRef.current !== requestId) {
+          ? await api.searchAllProjects(query.trim(), 50, requestCliType)
+          : await api.searchSessions(selectedProjectId!, query.trim(), 50, requestCliType);
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        ) {
           return;
         }
         setSessionResults(searchResult.results);
@@ -438,7 +467,10 @@ export const CommandPalette = (): React.JSX.Element | null => {
         setSearchIsPartial(!!searchResult.isPartial);
         setSelectedIndex(0);
       } catch (error) {
-        if (latestSearchRequestRef.current !== requestId) {
+        if (
+          latestSearchRequestRef.current !== requestId ||
+          latestCliTypeRef.current !== requestCliType
+        ) {
           return;
         }
         logger.error('Search error:', error);
@@ -460,6 +492,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
     searchMode,
     globalSearchEnabled,
     queryIsSessionId,
+    selectedCliType,
   ]);
 
   // Reset selected index when results change

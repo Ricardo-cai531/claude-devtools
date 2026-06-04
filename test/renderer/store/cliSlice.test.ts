@@ -29,6 +29,22 @@ interface TestState {
   selectedRepositoryId: string | null;
   selectedWorktreeId: string | null;
   fetchProjects: ReturnType<typeof vi.fn>;
+  openTabs: unknown[];
+  activeTabId: string | null;
+  selectedTabIds: string[];
+  activeProjectId: string | null;
+  tabSessionData: Record<string, unknown>;
+  _sessionCache: Map<string, unknown>;
+  paneLayout: {
+    panes: Array<{
+      id: string;
+      tabs: unknown[];
+      activeTabId: string | null;
+      selectedTabIds: string[];
+      widthFraction: number;
+    }>;
+    focusedPaneId: string;
+  };
 }
 
 function createCliTestStore() {
@@ -49,6 +65,24 @@ function createCliTestStore() {
     selectedRepositoryId: null,
     selectedWorktreeId: null,
     fetchProjects: fetchProjectsMock,
+    openTabs: [],
+    activeTabId: null,
+    selectedTabIds: [],
+    activeProjectId: null,
+    tabSessionData: {},
+    _sessionCache: new Map(),
+    paneLayout: {
+      panes: [
+        {
+          id: 'pane-default',
+          tabs: [],
+          activeTabId: null,
+          selectedTabIds: [],
+          widthFraction: 1,
+        },
+      ],
+      focusedPaneId: 'pane-default',
+    },
   };
 
   const get = () => baseState as unknown as AppState;
@@ -153,6 +187,26 @@ describe('cliSlice', () => {
       expect(getState().projects).toEqual([]);
       expect(getState().sessions).toEqual([]);
       expect(getState().selectedProjectId).toBeNull();
+    });
+
+    it('should reset tabs and provider-scoped session cache when switching provider', () => {
+      const { slice, getState } = createCliTestStore();
+      getState().openTabs = [{ id: 'tab-1' }] as any;
+      getState().activeTabId = 'tab-1';
+      getState().selectedTabIds = ['tab-1'];
+      getState().activeProjectId = 'project-1';
+      getState().tabSessionData = { 'tab-1': { sessionDetail: {} } };
+      getState()._sessionCache.set('claude-code:project-1', {});
+
+      slice.setSelectedCliType('codeagent');
+
+      expect(getState().openTabs).toEqual([]);
+      expect(getState().activeTabId).toBeNull();
+      expect(getState().selectedTabIds).toEqual([]);
+      expect(getState().activeProjectId).toBeNull();
+      expect(getState().tabSessionData).toEqual({});
+      expect(getState()._sessionCache.size).toBe(0);
+      expect(getState().paneLayout.panes[0].tabs).toEqual([]);
     });
   });
 

@@ -114,7 +114,7 @@ export class ProjectScanner {
   >();
 
   /** Cached project list for search — avoids re-scanning disk on every query */
-  private searchProjectCache: { projects: Project[]; timestamp: number } | null = null;
+  private searchProjectCache = new Map<CliType, { projects: Project[]; timestamp: number }>();
 
   // Delegated services
   private readonly fsProvider: FileSystemProvider;
@@ -154,7 +154,7 @@ export class ProjectScanner {
    * @returns Promise resolving to projects sorted by most recent activity
    */
   async scan(cliType?: CliType): Promise<Project[]> {
-    const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+    const effectiveCliType = cliType ?? this.cliType;
     const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
     const startedAt = Date.now();
     try {
@@ -215,7 +215,7 @@ export class ProjectScanner {
    */
   async scanWithWorktreeGrouping(cliType?: CliType): Promise<RepositoryGroup[]> {
     try {
-      const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+      const effectiveCliType = cliType ?? this.cliType;
       const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
 
       // 1. Scan all projects using existing logic
@@ -459,7 +459,7 @@ export class ProjectScanner {
       const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const baseDir = extractBaseDir(projectId);
       const projectPath = path.join(effectiveProjectsDir, baseDir);
-      const sessionFilter = await this.getSessionFilterForProject(projectId);
+      const sessionFilter = await this.getSessionFilterForProject(projectId, cliType);
       const shouldFilterNoise = this.fsProvider.type !== 'ssh';
       const metadataLevel: SessionMetadataLevel = 'light';
 
@@ -476,7 +476,7 @@ export class ProjectScanner {
       }
 
       const sessionPaths = sessionFiles.map((file) => path.join(projectPath, file.name));
-      const decodedPath = await this.resolveProjectPathForId(projectId, sessionPaths);
+      const decodedPath = await this.resolveProjectPathForId(projectId, sessionPaths, cliType);
 
       const sessions = await Promise.all(
         sessionFiles.map(async (file) => {
@@ -551,7 +551,7 @@ export class ProjectScanner {
       const prefilterAll = options?.prefilterAll ?? false;
       const baseDir = extractBaseDir(projectId);
       const projectPath = path.join(effectiveProjectsDir, baseDir);
-      const sessionFilter = await this.getSessionFilterForProject(projectId);
+      const sessionFilter = await this.getSessionFilterForProject(projectId, cliType);
       const metadataLevel: SessionMetadataLevel =
         options?.metadataLevel ?? (this.fsProvider.type === 'ssh' ? 'light' : 'deep');
       const shouldFilterNoise = this.fsProvider.type !== 'ssh' && metadataLevel === 'deep';
@@ -656,7 +656,8 @@ export class ProjectScanner {
       // Step 5: Fetch sessions for this page
       const decodedPath = await this.resolveProjectPathForId(
         projectId,
-        fileInfos.map((fileInfo) => fileInfo.filePath)
+        fileInfos.map((fileInfo) => fileInfo.filePath),
+        cliType
       );
       const sessions: Session[] = [];
       let scannedCandidates = 0;
@@ -807,10 +808,10 @@ export class ProjectScanner {
     }
 
     // Check for subagents and load task list data in parallel
-    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : this.projectsDir;
+    const effectiveProjectsDir = this.resolveProjectsDir(cliType);
     const [hasSubagents, todoData] = await Promise.all([
       this.subagentLocator.hasSubagents(projectId, sessionId, effectiveProjectsDir),
-      this.loadTodoData(sessionId),
+      this.loadTodoData(sessionId, cliType),
     ]);
     const metadataLevel: SessionMetadataLevel = 'deep';
     const firstMessageTimestampMs = this.parseTimestampMs(metadata.firstUserMessage?.timestamp);
@@ -972,16 +973,26 @@ export class ProjectScanner {
   /**
    * Gets a single session's metadata.
    */
-  async getSession(projectId: string, sessionId: string): Promise<Session | null> {
-    const filePath = this.getSessionPath(projectId, sessionId);
+  async getSession(projectId: string, sessionId: string, cliType?: CliType): Promise<Session | null> {
+    const filePath = this.getSessionPath(projectId, sessionId, cliType);
 
     if (!(await this.fsProvider.exists(filePath))) {
       return null;
     }
 
     const metadataLevel: SessionMetadataLevel = 'deep';
-    const decodedPath = await this.resolveProjectPathForId(projectId);
-    return this.buildSessionForListing(metadataLevel, projectId, sessionId, filePath, decodedPath);
+    const decodedPath = await this.resolveProjectPathForId(projectId, undefined, cliType);
+    return this.buildSessionForListing(
+      metadataLevel,
+      projectId,
+      sessionId,
+      filePath,
+      decodedPath,
+      undefined,
+      undefined,
+      undefined,
+      cliType
+    );
   }
 
   /**
@@ -1006,7 +1017,7 @@ export class ProjectScanner {
 
     const metadataLevel: SessionMetadataLevel =
       options?.metadataLevel ?? (this.fsProvider.type === 'ssh' ? 'light' : 'deep');
-    const decodedPath = await this.resolveProjectPathForId(projectId);
+    const decodedPath = await this.resolveProjectPathForId(projectId, undefined, cliType);
     return this.buildSessionForListing(
       metadataLevel,
       projectId,
@@ -1063,8 +1074,8 @@ export class ProjectScanner {
   /**
    * Gets the path to the subagents directory.
    */
-  getSubagentsPath(projectId: string, sessionId: string): string {
-    return buildSubagentsPath(this.projectsDir, projectId, sessionId);
+  getSubagentsPath(projectId: string, sessionId: string, cliType?: CliType): string {
+    return buildSubagentsPath(this.resolveProjectsDir(cliType), projectId, sessionId);
   }
 
   /**
@@ -1075,7 +1086,7 @@ export class ProjectScanner {
       const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const baseDir = extractBaseDir(projectId);
       const projectPath = path.join(effectiveProjectsDir, baseDir);
-      const sessionFilter = await this.getSessionFilterForProject(projectId);
+      const sessionFilter = await this.getSessionFilterForProject(projectId, cliType);
 
       if (!(await this.fsProvider.exists(projectPath))) {
         return [];
@@ -1101,10 +1112,13 @@ export class ProjectScanner {
    * In local mode, composite IDs are refreshed from disk first so newly created
    * sessions are not hidden by stale registry entries.
    */
-  private async getSessionFilterForProject(projectId: string): Promise<Set<string> | null> {
+  private async getSessionFilterForProject(
+    projectId: string,
+    cliType?: CliType
+  ): Promise<Set<string> | null> {
     if (this.fsProvider.type === 'local' && subprojectRegistry.isComposite(projectId)) {
       const baseDir = extractBaseDir(projectId);
-      await this.scanProject(baseDir);
+      await this.scanProject(baseDir, this.resolveProjectsDir(cliType), cliType);
     }
     return subprojectRegistry.getSessionFilter(projectId);
   }
@@ -1117,7 +1131,7 @@ export class ProjectScanner {
    * Checks if a session has a subagents directory (async).
    */
   async hasSubagents(projectId: string, sessionId: string, cliType?: CliType): Promise<boolean> {
-    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    const effectiveProjectsDir = this.resolveProjectsDir(cliType);
     return this.subagentLocator.hasSubagents(projectId, sessionId, effectiveProjectsDir);
   }
 
@@ -1130,7 +1144,7 @@ export class ProjectScanner {
     sessionId: string,
     cliType?: CliType
   ): Promise<string[]> {
-    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    const effectiveProjectsDir = this.resolveProjectsDir(cliType);
     return this.subagentLocator.listSubagentFiles(projectId, sessionId, effectiveProjectsDir);
   }
 
@@ -1144,14 +1158,14 @@ export class ProjectScanner {
    * @param cliType - Optional CLI type (unused, for API consistency)
    */
   getProjectsDir(cliType?: CliType): string {
-    return this.projectsDir;
+    return this.resolveProjectsDir(cliType);
   }
 
   /**
    * Gets the base todos directory path.
    */
-  getTodosDir(): string {
-    return this.todosDir;
+  getTodosDir(cliType?: CliType): string {
+    return this.resolveTodosDir(cliType);
   }
 
   /**
@@ -1166,7 +1180,7 @@ export class ProjectScanner {
    * Called when switching CLI providers to ensure stale project lists are not reused.
    */
   clearSearchCache(): void {
-    this.searchProjectCache = null;
+    this.searchProjectCache.clear();
   }
 
   /**
@@ -1212,7 +1226,7 @@ export class ProjectScanner {
     maxResults: number = 50,
     cliType?: CliType
   ): Promise<SearchSessionsResult> {
-    const effectiveProjectsDir = cliType ? this.resolveProjectsDir(cliType) : undefined;
+    const effectiveProjectsDir = this.resolveProjectsDir(cliType);
     return this.sessionSearcher.searchSessions(projectId, query, maxResults, effectiveProjectsDir);
   }
 
@@ -1236,17 +1250,18 @@ export class ProjectScanner {
       }
 
       // Use cached project list to avoid re-scanning disk on every keystroke
-      const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+      const effectiveCliType = cliType ?? this.cliType;
       const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
       let projects: Project[];
+      const cachedProjects = this.searchProjectCache.get(effectiveCliType);
       if (
-        this.searchProjectCache &&
-        Date.now() - this.searchProjectCache.timestamp < SEARCH_PROJECT_CACHE_TTL_MS
+        cachedProjects &&
+        Date.now() - cachedProjects.timestamp < SEARCH_PROJECT_CACHE_TTL_MS
       ) {
-        projects = this.searchProjectCache.projects;
+        projects = cachedProjects.projects;
       } else {
         projects = await this.scan(effectiveCliType);
-        this.searchProjectCache = { projects, timestamp: Date.now() };
+        this.searchProjectCache.set(effectiveCliType, { projects, timestamp: Date.now() });
       }
 
       if (projects.length === 0) {
@@ -1312,11 +1327,11 @@ export class ProjectScanner {
    */
   async findSessionById(sessionId: string, cliType?: CliType): Promise<FindSessionByIdResult> {
     try {
-      const effectiveCliType = cliType ?? DEFAULT_CLI_TYPE;
+      const effectiveCliType = cliType ?? this.cliType;
       const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
       const entries = await this.fsProvider.readdir(effectiveProjectsDir).catch(() => []);
       const projectDirs = entries.filter(
-        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name)
+        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name, effectiveCliType)
       );
 
       // Check project directories in batches, stopping as soon as a match is found
@@ -1369,10 +1384,11 @@ export class ProjectScanner {
     const maxResults = 50; // Fixed limit for partial ID search
     try {
       const effectiveProjectsDir = this.resolveProjectsDir(cliType);
+      const effectiveCliType = cliType ?? this.cliType;
       const lowerFragment = fragment.toLowerCase();
       const entries = await this.fsProvider.readdir(effectiveProjectsDir).catch(() => []);
       const projectDirs = entries.filter(
-        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name)
+        (entry) => entry.isDirectory() && isValidEncodedPath(entry.name, effectiveCliType)
       );
 
       // Scan all project dirs in parallel, collecting matching session filenames
@@ -1409,9 +1425,14 @@ export class ProjectScanner {
         allMatches,
         this.fsProvider.type === 'ssh' ? 4 : 16,
         async (match) => {
-          const session = await this.getSessionWithOptions(match.projectId, match.sessionId, {
-            metadataLevel: 'light',
-          });
+          const session = await this.getSessionWithOptions(
+            match.projectId,
+            match.sessionId,
+            {
+              metadataLevel: 'light',
+            },
+            cliType
+          );
           return session ? { projectId: match.projectId, session } : null;
         }
       );

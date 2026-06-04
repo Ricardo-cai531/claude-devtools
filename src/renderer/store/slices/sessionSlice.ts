@@ -6,6 +6,8 @@ import { api } from '@renderer/api';
 import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
+import { buildSessionCacheKey } from './projectSlice';
+
 import type { AppState } from '../types';
 import type { Session, SessionSortMode } from '@renderer/types/data';
 import type { StateCreator } from 'zustand';
@@ -108,9 +110,12 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   // Fetch sessions for a specific project (legacy - not paginated)
   fetchSessions: async (projectId: string) => {
     set({ sessionsLoading: true, sessionsError: null });
+    const cliType: CliType = get().selectedCliType;
     try {
-      const cliType: CliType = get().selectedCliType;
       const sessions = await api.getSessions(projectId, cliType);
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
       // Sort by max of updatedAt/createdAt (descending)
       const sorted = [...sessions].sort(
         (a, b) =>
@@ -128,6 +133,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
   // Fetch initial page of sessions (paginated)
   fetchSessionsInitial: async (projectId: string) => {
+    const cliType: CliType = get().selectedCliType;
     set({
       sessionsLoading: true,
       sessionsError: null,
@@ -137,7 +143,6 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       sessionsTotalCount: 0,
     });
     try {
-      const cliType: CliType = get().selectedCliType;
       const result = await api.getSessionsPaginated(
         projectId,
         null,
@@ -149,6 +154,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         },
         cliType
       );
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
       set({
         sessions: result.sessions,
         sessionsCursor: result.nextCursor,
@@ -159,7 +167,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
       const cacheProjectId = get().selectedProjectId;
       if (cacheProjectId) {
-        get()._sessionCache.set(cacheProjectId, {
+        get()._sessionCache.set(buildSessionCacheKey(cliType, cacheProjectId), {
           sessions: result.sessions,
           cursor: result.nextCursor,
           hasMore: result.hasMore,
@@ -183,6 +191,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   fetchSessionsMore: async () => {
     const state = get();
     const { selectedProjectId, sessionsCursor, sessionsHasMore, sessionsLoadingMore } = state;
+    const cliType: CliType = state.selectedCliType;
 
     // Guard: don't fetch if already loading, no more pages, or no project
     if (!selectedProjectId || !sessionsHasMore || sessionsLoadingMore || !sessionsCursor) {
@@ -191,7 +200,6 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
     set({ sessionsLoadingMore: true });
     try {
-      const cliType: CliType = get().selectedCliType;
       const result = await api.getSessionsPaginated(
         selectedProjectId,
         sessionsCursor,
@@ -203,6 +211,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         },
         cliType
       );
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
       const existingIds = new Set(get().sessions.map((s) => s.id));
       const newSessions = result.sessions.filter((s) => !existingIds.has(s.id));
       set((prevState) => {
@@ -277,17 +288,18 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   // Used for real-time updates when new sessions are added
   refreshSessionsInPlace: async (projectId: string) => {
     const currentState = get();
+    const cliType: CliType = currentState.selectedCliType;
 
     // Only refresh if viewing this project
     if (currentState.selectedProjectId !== projectId) {
       return;
     }
 
-    const generation = (projectRefreshGeneration.get(projectId) ?? 0) + 1;
-    projectRefreshGeneration.set(projectId, generation);
+    const refreshKey = buildSessionCacheKey(cliType, projectId);
+    const generation = (projectRefreshGeneration.get(refreshKey) ?? 0) + 1;
+    projectRefreshGeneration.set(refreshKey, generation);
 
     try {
-      const cliType: CliType = get().selectedCliType;
       const result = await api.getSessionsPaginated(
         projectId,
         null,
@@ -301,7 +313,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       );
 
       // Drop stale responses from older in-flight refreshes
-      if (projectRefreshGeneration.get(projectId) !== generation) {
+      if (projectRefreshGeneration.get(refreshKey) !== generation || get().selectedCliType !== cliType) {
         return;
       }
 
@@ -313,7 +325,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         sessionsTotalCount: result.totalCount,
       });
 
-      get()._sessionCache.set(projectId, {
+      get()._sessionCache.set(refreshKey, {
         sessions: result.sessions,
         cursor: result.nextCursor,
         hasMore: result.hasMore,
@@ -359,6 +371,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   loadPinnedSessions: async () => {
     const state = get();
     const projectId = state.selectedProjectId;
+    const cliType: CliType = state.selectedCliType;
     if (!projectId) {
       set({ pinnedSessionIds: [] });
       return;
@@ -376,7 +389,6 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       const missingIds = pinnedIds.filter((id) => !loadedIds.has(id));
 
       if (missingIds.length > 0) {
-        const cliType: CliType = get().selectedCliType;
         const missingSessions = await api.getSessionsByIds(
           projectId,
           missingIds,
@@ -385,6 +397,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
           },
           cliType
         );
+        if (get().selectedCliType !== cliType) {
+          return;
+        }
         if (missingSessions.length > 0) {
           // Re-read sessions in case they changed during the async call
           const latestSessions = get().sessions;

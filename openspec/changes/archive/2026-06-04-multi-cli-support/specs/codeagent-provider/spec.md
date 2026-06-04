@@ -137,12 +137,12 @@ CodeAgent 与 Claude Code 共享相同的 XML 消息标签体系。两者都使�
 - **THEN** `localCommandStdout` 为 `'<local-command-stdout>'`，`systemReminder` 为 `'<system-reminder>'`，与 Claude Code provider 完全相同
 
 ### Requirement: CodeAgent session path encoding
-CodeAgent 使用 `sanitizePath()` 编码项目路径（来自 `src/utils/sessionStoragePortable.ts`）：
+CodeAgent provider SHALL 使用 `sanitizePath()` 编码项目路径（来自 `src/utils/sessionStoragePortable.ts`）：
 - 替换所有非字母数字字符为 `-`
 - 超过 200 字符时截断并附加 hash 后缀
 - 示例：`/Users/foo/my-project` → `-Users-foo-my-project`
 
-这与 Claude Code 的编码结果在短路径上完全一致，但长路径处理不同。CodeAgent provider SHALL 实现 CodeAgent 的 `sanitizePath()` 编解码方法。
+这与 Claude Code 的编码结果在短路径上完全一致，但长路径处理不同。CodeAgent provider SHALL 实现 CodeAgent 的 `sanitizePath()` 编解码方法，并 SHALL 使用该编码解析 CodeAgent 项目目录。
 
 #### Scenario: Short path encoding matches Claude Code
 - **WHEN** 编码路径 `/Users/name/project`

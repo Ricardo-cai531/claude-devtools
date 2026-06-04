@@ -78,13 +78,48 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
     // This ensures we don't show stale data from a different provider
     set({
       projects: [],
+      projectsLoading: false,
+      projectsError: null,
       selectedProjectId: null,
       sessions: [],
+      sessionsLoading: false,
+      sessionsLoadingMore: false,
+      sessionsError: null,
       selectedSessionId: null,
       sessionDetail: null,
+      sessionDetailLoading: false,
+      sessionDetailError: null,
+      conversationLoading: false,
       repositoryGroups: [],
+      repositoryGroupsLoading: false,
+      repositoryGroupsError: null,
       selectedRepositoryId: null,
       selectedWorktreeId: null,
+      activeProjectId: null,
+      openTabs: [],
+      activeTabId: null,
+      selectedTabIds: [],
+      tabSessionData: {},
+      currentSubagentDetail: null,
+      drillDownStack: [],
+      conversation: null,
+      visibleAIGroupId: null,
+      selectedAIGroup: null,
+      sessionClaudeMdStats: null,
+      sessionContextStats: null,
+      _sessionCache: new Map(),
+      paneLayout: {
+        panes: [
+          {
+            id: 'pane-default',
+            tabs: [],
+            activeTabId: null,
+            selectedTabIds: [],
+            widthFraction: 1,
+          },
+        ],
+        focusedPaneId: 'pane-default',
+      },
     });
 
     // Clear main-process caches for the new provider

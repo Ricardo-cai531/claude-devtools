@@ -179,6 +179,44 @@ describe('sessionSlice', () => {
     });
   });
 
+  describe('fetchSessionDetail provider passthrough', () => {
+    it('should pass selectedCliType to getSessionDetail', async () => {
+      store.setState({ selectedCliType: 'codeagent' });
+      mockAPI.getSessionDetail.mockResolvedValue(null);
+
+      await store.getState().fetchSessionDetail('codeagent-project', 'session-1');
+
+      expect(mockAPI.getSessionDetail).toHaveBeenCalledWith(
+        'codeagent-project',
+        'session-1',
+        undefined,
+        'codeagent'
+      );
+    });
+
+    it('should ignore session detail responses after provider changes', async () => {
+      store.setState({ selectedCliType: 'codeagent', selectedSessionId: 'session-1' });
+      let resolveDetail: (value: unknown) => void;
+      mockAPI.getSessionDetail.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolveDetail = resolve;
+          })
+      );
+
+      const request = store.getState().fetchSessionDetail('codeagent-project', 'session-1');
+      store.setState({ selectedCliType: 'claude-code' });
+      resolveDetail!({
+        session: { id: 'session-1', projectPath: '/codeagent-project' },
+        chunks: [],
+        processes: [],
+      });
+      await request;
+
+      expect(store.getState().sessionDetail).toBeNull();
+    });
+  });
+
   describe('clearSelection', () => {
     it('should clear all selection state', () => {
       store.setState({

@@ -77,6 +77,10 @@ function formatDuration(ms: number): string {
   return `${minutes}m ${remainingSeconds}s`;
 }
 
+function getAgentDisplayName(cliType: string): string {
+  return cliType === 'codeagent' ? 'CodeAgent' : 'Claude';
+}
+
 interface AIChatGroupProps {
   aiGroup: AIGroup;
   /** Tool use ID to highlight for error deep linking */
@@ -115,7 +119,7 @@ function containsToolUseId(items: AIGroupDisplayItem[], toolUseId: string): bool
  *
  * Features:
  * - Card container with subtle zinc styling
- * - Clickable header with Bot icon, "Claude" label, and items summary
+ * - Clickable header with Bot icon, provider label, and items summary
  * - LastOutputDisplay: Always visible last output (text or tool result)
  * - DisplayItemList: Shows items when expanded with inline expansion support
  * - Manages local expansion state and inline item expansion
@@ -146,6 +150,8 @@ const AIChatGroupInner = ({
     if (!id) return false;
     return s.sessions.find((sess) => sess.id === id)?.isOngoing ?? false;
   });
+  const selectedCliType = useStore((s) => s.selectedCliType);
+  const agentDisplayName = getAgentDisplayName(selectedCliType);
 
   // Per-tab session data subscriptions, falling back to global state
   const {
@@ -410,7 +416,7 @@ const AIChatGroupInner = ({
               className="shrink-0 text-xs font-semibold"
               style={{ color: COLOR_TEXT_SECONDARY }}
             >
-              Claude
+              {agentDisplayName}
             </span>
 
             {/* Main agent model */}

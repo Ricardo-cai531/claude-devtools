@@ -15,6 +15,7 @@ import type { ContextSnapshot } from '@renderer/services/contextStorage';
 import type { Project, RepositoryGroup } from '@renderer/types/data';
 import type { Pane } from '@renderer/types/panes';
 import type { ContextInfo } from '@shared/types/api';
+import type { CliType } from '@shared/types';
 import type { StateCreator } from 'zustand';
 
 // =============================================================================
@@ -183,7 +184,7 @@ function validateSnapshot(
  * Capture current context state as a snapshot.
  * Excludes transient state (loading flags, errors, search, Maps/Sets).
  */
-function captureSnapshot(state: AppState, contextId: string): ContextSnapshot {
+function captureSnapshot(state: AppState, contextId: string, cliType: CliType): ContextSnapshot {
   return {
     // Data state
     projects: state.projects,
@@ -214,8 +215,9 @@ function captureSnapshot(state: AppState, contextId: string): ContextSnapshot {
     // Metadata
     _metadata: {
       contextId,
+      cliType,
       capturedAt: Date.now(),
-      version: 1,
+      version: 2,
     },
   };
 }
@@ -292,10 +294,11 @@ export const createContextSlice: StateCreator<AppState, [], [], ContextSlice> = 
     try {
       // Step 1: Save current snapshot + load target snapshot + switch main process
       // These are independent — run in parallel for speed
-      const currentSnapshot = captureSnapshot(state, state.activeContextId);
+      const cliType = state.selectedCliType;
+      const currentSnapshot = captureSnapshot(state, state.activeContextId, cliType);
       const [, targetSnapshot] = await Promise.all([
-        contextStorage.saveSnapshot(state.activeContextId, currentSnapshot),
-        contextStorage.loadSnapshot(targetContextId),
+        contextStorage.saveSnapshot(state.activeContextId, cliType, currentSnapshot),
+        contextStorage.loadSnapshot(targetContextId, cliType),
         api.context.switch(targetContextId),
       ]);
 
@@ -333,11 +336,14 @@ export const createContextSlice: StateCreator<AppState, [], [], ContextSlice> = 
       // Wrapped in try/catch so fetch failures don't wipe valid snapshot data.
       // IPC handlers return [] on SSH scan failure — we must guard against that.
       try {
-        const cliType = get().selectedCliType;
         const [freshProjects, freshRepoGroups] = await Promise.all([
           api.getProjects(cliType),
           api.getRepositoryGroups(cliType),
         ]);
+
+        if (get().selectedCliType !== cliType) {
+          return;
+        }
 
         if (targetSnapshot) {
           // Guard: don't overwrite snapshot data if fetch returned empty

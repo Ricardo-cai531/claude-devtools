@@ -54,6 +54,7 @@ import type {
 } from '@renderer/types/contextInjection';
 import type { ClaudeMdFileInfo, SessionDetail } from '@renderer/types/data';
 import type { AIGroup, SessionConversation } from '@renderer/types/groups';
+import type { CliType } from '@shared/types';
 import type { AgentConfig } from '@shared/types/api';
 import type { StateCreator } from 'zustand';
 
@@ -165,6 +166,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
   // Fetch full session detail with chunks and subagents
   fetchSessionDetail: async (projectId: string, sessionId: string, tabId?: string) => {
     const requestGeneration = ++sessionDetailFetchGeneration;
+    const requestCliType: CliType = get().selectedCliType;
     set({
       sessionDetailLoading: true,
       sessionDetailError: null,
@@ -189,8 +191,11 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
     try {
       // Initial load — never pass knownFingerprint, so an `unchanged` sentinel
       // cannot be returned at runtime. Narrow defensively for type safety.
-      const response = await api.getSessionDetail(projectId, sessionId);
-      if (requestGeneration !== sessionDetailFetchGeneration) {
+      const response = await api.getSessionDetail(projectId, sessionId, undefined, requestCliType);
+      if (
+        requestGeneration !== sessionDetailFetchGeneration ||
+        get().selectedCliType !== requestCliType
+      ) {
         return;
       }
       const detail = response && !isSessionDetailUnchanged(response) ? response : null;
@@ -326,7 +331,11 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
             let claudeMdTokenData: Record<string, ClaudeMdFileInfo> = {};
             try {
               claudeMdTokenData = await api.readClaudeMdFiles(projectRoot);
-              if (requestGeneration !== sessionDetailFetchGeneration) return;
+              if (
+                requestGeneration !== sessionDetailFetchGeneration ||
+                get().selectedCliType !== requestCliType
+              )
+                return;
             } catch (err) {
               logger.error('Failed to read CLAUDE.md files:', err);
             }
@@ -368,7 +377,11 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
                   },
                   5
                 );
-                if (requestGeneration !== sessionDetailFetchGeneration) return;
+                if (
+                  requestGeneration !== sessionDetailFetchGeneration ||
+                  get().selectedCliType !== requestCliType
+                )
+                  return;
 
                 for (const { fullPath, fileInfo, error } of directoryResults) {
                   if (error || !fileInfo) {
@@ -460,7 +473,11 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
               },
               5
             );
-            if (requestGeneration !== sessionDetailFetchGeneration) return;
+            if (
+              requestGeneration !== sessionDetailFetchGeneration ||
+              get().selectedCliType !== requestCliType
+            )
+              return;
 
             for (const { filePath, fileInfo } of mentionedFileResults) {
               if (fileInfo) {
@@ -478,7 +495,11 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
             );
 
             // Phase 2 set: update only the context stats
-            if (requestGeneration !== sessionDetailFetchGeneration) return;
+            if (
+              requestGeneration !== sessionDetailFetchGeneration ||
+              get().selectedCliType !== requestCliType
+            )
+              return;
             set({
               sessionClaudeMdStats: claudeMdStats,
               sessionContextStats: phaseResult.statsMap,
@@ -510,7 +531,10 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       }
     } catch (error) {
       logger.error('fetchSessionDetail error:', error);
-      if (requestGeneration !== sessionDetailFetchGeneration) {
+      if (
+        requestGeneration !== sessionDetailFetchGeneration ||
+        get().selectedCliType !== requestCliType
+      ) {
         return;
       }
       const errorMsg = error instanceof Error ? error.message : 'Failed to fetch session detail';
@@ -542,6 +566,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
   // Used for real-time file change updates to avoid flickering
   refreshSessionInPlace: async (projectId: string, sessionId: string) => {
     const currentState = get();
+    const requestCliType: CliType = currentState.selectedCliType;
 
     // Check if any tab is viewing this session (across all panes)
     const allTabs = getAllTabs(currentState.paneLayout);
@@ -554,7 +579,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       return;
     }
 
-    const refreshKey = `${projectId}/${sessionId}`;
+    const refreshKey = `${requestCliType}/${projectId}/${sessionId}`;
 
     // Coalesce duplicate in-flight refreshes for the same session.
     if (sessionRefreshInFlight.has(refreshKey)) {
@@ -571,10 +596,18 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       // regression where rapid refreshes paid full IPC + transformation cost
       // even when nothing on disk had changed.
       const knownFingerprint = sessionFileFingerprint.get(refreshKey);
-      const response = await api.getSessionDetail(projectId, sessionId, knownFingerprint);
+      const response = await api.getSessionDetail(
+        projectId,
+        sessionId,
+        knownFingerprint,
+        requestCliType
+      );
 
       // Drop stale responses if a newer refresh started while this one was in flight.
-      if (sessionRefreshGeneration.get(refreshKey) !== generation) {
+      if (
+        sessionRefreshGeneration.get(refreshKey) !== generation ||
+        get().selectedCliType !== requestCliType
+      ) {
         return;
       }
 

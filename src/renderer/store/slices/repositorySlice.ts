@@ -3,6 +3,7 @@
  */
 
 import { api } from '@renderer/api';
+import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
 import { getSessionResetState } from '../utils/stateResetHelpers';
@@ -52,8 +53,12 @@ export const createRepositorySlice: StateCreator<AppState, [], [], RepositorySli
   // Fetch all repository groups (projects grouped by git repo)
   fetchRepositoryGroups: async () => {
     set({ repositoryGroupsLoading: true, repositoryGroupsError: null });
+    const cliType: CliType = get().selectedCliType;
     try {
-      const groups = await api.getRepositoryGroups();
+      const groups = await api.getRepositoryGroups(cliType);
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
       // Already sorted by most recent session in the scanner
       set({ repositoryGroups: groups, repositoryGroupsLoading: false });
     } catch (error) {

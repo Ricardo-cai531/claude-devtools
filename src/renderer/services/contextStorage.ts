@@ -10,6 +10,7 @@ import { del, get, keys, set } from 'idb-keyval';
 import type { DetectedError, Project, RepositoryGroup, Session } from '@renderer/types/data';
 import type { PaneLayout } from '@renderer/types/panes';
 import type { Tab } from '@renderer/types/tabs';
+import type { CliType } from '@shared/types';
 
 // =============================================================================
 // Constants
@@ -17,7 +18,7 @@ import type { Tab } from '@renderer/types/tabs';
 
 const SNAPSHOT_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const STORAGE_KEY_PREFIX = 'context-snapshot:';
-const SNAPSHOT_VERSION = 1; // Increment when ContextSnapshot structure changes
+const SNAPSHOT_VERSION = 2; // Increment when ContextSnapshot structure changes
 
 // =============================================================================
 // Types
@@ -57,6 +58,7 @@ export interface ContextSnapshot {
   // Metadata
   _metadata: {
     contextId: string;
+    cliType: CliType;
     capturedAt: number;
     version: number;
   };
@@ -78,17 +80,25 @@ interface StoredSnapshot {
 /**
  * Save a context snapshot to IndexedDB.
  */
-async function saveSnapshot(contextId: string, snapshot: ContextSnapshot): Promise<void> {
+function buildSnapshotKey(contextId: string, cliType: CliType): string {
+  return `${STORAGE_KEY_PREFIX}${contextId}:${cliType}`;
+}
+
+async function saveSnapshot(
+  contextId: string,
+  cliType: CliType,
+  snapshot: ContextSnapshot
+): Promise<void> {
   try {
     const stored: StoredSnapshot = {
       snapshot,
       timestamp: Date.now(),
       version: SNAPSHOT_VERSION,
     };
-    const key = `${STORAGE_KEY_PREFIX}${contextId}`;
+    const key = buildSnapshotKey(contextId, cliType);
     await set(key, stored);
   } catch (error) {
-    console.error(`[contextStorage] Failed to save snapshot for ${contextId}:`, error);
+    console.error(`[contextStorage] Failed to save snapshot for ${contextId}/${cliType}:`, error);
   }
 }
 
@@ -96,9 +106,9 @@ async function saveSnapshot(contextId: string, snapshot: ContextSnapshot): Promi
  * Load a context snapshot from IndexedDB.
  * Returns null if not found, expired, or invalid.
  */
-async function loadSnapshot(contextId: string): Promise<ContextSnapshot | null> {
+async function loadSnapshot(contextId: string, cliType: CliType): Promise<ContextSnapshot | null> {
   try {
-    const key = `${STORAGE_KEY_PREFIX}${contextId}`;
+    const key = buildSnapshotKey(contextId, cliType);
     const stored = await get<StoredSnapshot>(key);
 
     if (!stored) {
@@ -109,7 +119,7 @@ async function loadSnapshot(contextId: string): Promise<ContextSnapshot | null> 
     const age = Date.now() - stored.timestamp;
     if (age > SNAPSHOT_TTL_MS) {
       // Expired - delete and return null
-      void deleteSnapshot(contextId);
+      void deleteSnapshot(contextId, cliType);
       return null;
     }
 
@@ -118,13 +128,22 @@ async function loadSnapshot(contextId: string): Promise<ContextSnapshot | null> 
       console.warn(
         `[contextStorage] Snapshot version mismatch for ${contextId}: expected ${SNAPSHOT_VERSION}, got ${stored.version}`
       );
-      void deleteSnapshot(contextId);
+      void deleteSnapshot(contextId, cliType);
+      return null;
+    }
+
+    if (
+      stored.snapshot._metadata.contextId !== contextId ||
+      stored.snapshot._metadata.cliType !== cliType
+    ) {
+      console.warn(`[contextStorage] Snapshot provider mismatch for ${contextId}/${cliType}`);
+      void deleteSnapshot(contextId, cliType);
       return null;
     }
 
     return stored.snapshot;
   } catch (error) {
-    console.error(`[contextStorage] Failed to load snapshot for ${contextId}:`, error);
+    console.error(`[contextStorage] Failed to load snapshot for ${contextId}/${cliType}:`, error);
     return null;
   }
 }
@@ -132,12 +151,12 @@ async function loadSnapshot(contextId: string): Promise<ContextSnapshot | null> 
 /**
  * Delete a context snapshot from IndexedDB.
  */
-async function deleteSnapshot(contextId: string): Promise<void> {
+async function deleteSnapshot(contextId: string, cliType: CliType): Promise<void> {
   try {
-    const key = `${STORAGE_KEY_PREFIX}${contextId}`;
+    const key = buildSnapshotKey(contextId, cliType);
     await del(key);
   } catch (error) {
-    console.error(`[contextStorage] Failed to delete snapshot for ${contextId}:`, error);
+    console.error(`[contextStorage] Failed to delete snapshot for ${contextId}/${cliType}:`, error);
   }
 }
 
@@ -198,4 +217,5 @@ export const contextStorage = {
   deleteSnapshot,
   cleanupExpired,
   isAvailable,
+  buildSnapshotKey,
 };

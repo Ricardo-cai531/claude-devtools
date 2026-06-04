@@ -3,6 +3,7 @@
  */
 
 import { api } from '@renderer/api';
+import type { CliType } from '@shared/types';
 
 import type { AppState, BreadcrumbItem } from '../types';
 import type { SubagentDetail } from '@renderer/types/data';
@@ -49,8 +50,12 @@ export const createSubagentSlice: StateCreator<AppState, [], [], SubagentSlice> 
     description: string
   ) => {
     set({ subagentDetailLoading: true, subagentDetailError: null });
+    const cliType: CliType = get().selectedCliType;
     try {
-      const detail = await api.getSubagentDetail(projectId, sessionId, subagentId);
+      const detail = await api.getSubagentDetail(projectId, sessionId, subagentId, cliType);
+      if (get().selectedCliType !== cliType) {
+        return;
+      }
 
       if (!detail) {
         set({
@@ -110,9 +115,13 @@ export const createSubagentSlice: StateCreator<AppState, [], [], SubagentSlice> 
 
     set({ subagentDetailLoading: true, subagentDetailError: null });
 
+    const cliType: CliType = state.selectedCliType;
     api
-      .getSubagentDetail(projectId, sessionId, targetItem.id)
+      .getSubagentDetail(projectId, sessionId, targetItem.id, cliType)
       .then((detail) => {
+        if (get().selectedCliType !== cliType) {
+          return;
+        }
         if (detail) {
           set({
             drillDownStack: newStack,
