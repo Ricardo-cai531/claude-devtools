@@ -49,7 +49,10 @@ export function registerProjectRoutes(app: FastifyInstance, services: HttpServic
       }
 
       const cliType = extractCliType(request);
-      const sessions = await services.projectScanner.listWorktreeSessions(validated.value!, cliType);
+      const sessions = await services.projectScanner.listWorktreeSessions(
+        validated.value!,
+        cliType
+      );
       return sessions;
     } catch (error) {
       logger.error(`Error in GET /api/worktrees/${request.params.id}/sessions:`, error);

@@ -34,7 +34,10 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return [];
         }
 
-        const sessions = await services.projectScanner.listSessions(validated.value!, extractCliType(request));
+        const sessions = await services.projectScanner.listSessions(
+          validated.value!,
+          extractCliType(request)
+        );
         return sessions;
       } catch (error) {
         logger.error(`Error in GET sessions for ${request.params.projectId}:`, error);
@@ -125,9 +128,14 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
         const effectiveMetadataLevel = metadataLevel ?? (fsType === 'ssh' ? 'light' : 'deep');
         const results = await Promise.all(
           validIds.map((id) =>
-            services.projectScanner.getSessionWithOptions(validated.value!, id, {
-              metadataLevel: effectiveMetadataLevel,
-            }, cliType)
+            services.projectScanner.getSessionWithOptions(
+              validated.value!,
+              id,
+              {
+                metadataLevel: effectiveMetadataLevel,
+              },
+              cliType
+            )
           )
         );
 
@@ -316,9 +324,14 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         if (!detail) {
           const fsType = services.projectScanner.getFileSystemProvider().type;
-          const session = await services.projectScanner.getSessionWithOptions(safeProjectId, safeSessionId, {
-            metadataLevel: fsType === 'ssh' ? 'light' : 'deep',
-          }, cliType);
+          const session = await services.projectScanner.getSessionWithOptions(
+            safeProjectId,
+            safeSessionId,
+            {
+              metadataLevel: fsType === 'ssh' ? 'light' : 'deep',
+            },
+            cliType
+          );
           if (!session) return null;
 
           const parsedSession = await services.sessionParser.parseSession(

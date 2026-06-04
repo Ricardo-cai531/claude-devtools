@@ -95,7 +95,10 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false };
       }
 
-      return await services.projectScanner.findSessionById(validated.value!, extractCliType(request));
+      return await services.projectScanner.findSessionById(
+        validated.value!,
+        extractCliType(request)
+      );
     } catch (error) {
       logger.error(`Error in GET locate session ${request.params.sessionId}:`, error);
       return { found: false };
@@ -112,7 +115,10 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false, results: [] };
       }
 
-      return await services.projectScanner.findSessionsByPartialId(fragment, extractCliType(request));
+      return await services.projectScanner.findSessionsByPartialId(
+        fragment,
+        extractCliType(request)
+      );
     } catch (error) {
       logger.error(`Error in GET search-by-id ${request.params.fragment}:`, error);
       return { found: false, results: [] };

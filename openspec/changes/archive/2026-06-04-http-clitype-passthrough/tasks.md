@@ -31,5 +31,5 @@
 
 ## 6. Testing
 
-- [ ] 6.1 Test `extractCliType()` helper with valid, invalid, and missing cliType values
-- [ ] 6.2 Test `GET /api/projects?cliType=codeagent` returns CodeAgent projects
+- [x] 6.1 Test `extractCliType()` helper with valid, invalid, and missing cliType values
+- [x] 6.2 Test `GET /api/projects?cliType=codeagent` returns CodeAgent projects
