@@ -50,7 +50,9 @@ import type {
   WslClaudeRootCandidate,
 } from '@shared/types';
 import type { AgentConfig } from '@shared/types/api';
+// region CAC provider-aware HTTP cliType passthrough
 import type { CliType } from '@shared/types/cliProvider';
+// endregion CAC
 
 export class HttpAPIClient implements ElectronAPI {
   private baseUrl: string;
@@ -191,6 +193,7 @@ export class HttpAPIClient implements ElectronAPI {
 
   getProviders = (): Promise<ProviderInfo[]> => this.get<ProviderInfo[]>('/api/providers');
 
+  // region CAC provider-aware HTTP cliType passthrough
   clearProviderCaches = (): Promise<void> => this.post<void>('/api/clear-provider-caches');
 
   /** Append cliType query param if provided and not claude-code */
@@ -353,6 +356,7 @@ export class HttpAPIClient implements ElectronAPI {
     this.get<Session[]>(
       this.withCliType(`/api/worktrees/${encodeURIComponent(worktreeId)}/sessions`, cliType)
     );
+  // endregion CAC
 
   // ---------------------------------------------------------------------------
   // Validation

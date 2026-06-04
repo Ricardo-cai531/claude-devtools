@@ -10,7 +10,9 @@ import { del, get, keys, set } from 'idb-keyval';
 import type { DetectedError, Project, RepositoryGroup, Session } from '@renderer/types/data';
 import type { PaneLayout } from '@renderer/types/panes';
 import type { Tab } from '@renderer/types/tabs';
+// region CAC provider-scoped context snapshots
 import type { CliType } from '@shared/types';
+// endregion CAC
 
 // =============================================================================
 // Constants
@@ -80,10 +82,13 @@ interface StoredSnapshot {
 /**
  * Save a context snapshot to IndexedDB.
  */
+// region CAC provider-scoped context snapshots
 function buildSnapshotKey(contextId: string, cliType: CliType): string {
   return `${STORAGE_KEY_PREFIX}${contextId}:${cliType}`;
 }
+// endregion CAC
 
+// region CAC provider-scoped context snapshots
 async function saveSnapshot(
   contextId: string,
   cliType: CliType,
@@ -101,11 +106,13 @@ async function saveSnapshot(
     console.error(`[contextStorage] Failed to save snapshot for ${contextId}/${cliType}:`, error);
   }
 }
+// endregion CAC
 
 /**
  * Load a context snapshot from IndexedDB.
  * Returns null if not found, expired, or invalid.
  */
+// region CAC provider-scoped context snapshots
 async function loadSnapshot(contextId: string, cliType: CliType): Promise<ContextSnapshot | null> {
   try {
     const key = buildSnapshotKey(contextId, cliType);
@@ -147,10 +154,12 @@ async function loadSnapshot(contextId: string, cliType: CliType): Promise<Contex
     return null;
   }
 }
+// endregion CAC
 
 /**
  * Delete a context snapshot from IndexedDB.
  */
+// region CAC provider-scoped context snapshots
 async function deleteSnapshot(contextId: string, cliType: CliType): Promise<void> {
   try {
     const key = buildSnapshotKey(contextId, cliType);
@@ -159,6 +168,7 @@ async function deleteSnapshot(contextId: string, cliType: CliType): Promise<void
     console.error(`[contextStorage] Failed to delete snapshot for ${contextId}/${cliType}:`, error);
   }
 }
+// endregion CAC
 
 /**
  * Clean up expired snapshots.
@@ -217,5 +227,7 @@ export const contextStorage = {
   deleteSnapshot,
   cleanupExpired,
   isAvailable,
+  // region CAC provider-scoped context snapshots
   buildSnapshotKey,
+  // endregion CAC
 };

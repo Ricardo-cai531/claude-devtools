@@ -48,11 +48,13 @@ import {
   registerUpdaterHandlers,
   removeUpdaterHandlers,
 } from './updater';
+// region CAC provider cache clearing wiring
 import {
   initializeUtilityHandlers,
   registerUtilityHandlers,
   removeUtilityHandlers,
 } from './utility';
+// endregion CAC
 import { registerValidationHandlers, removeValidationHandlers } from './validation';
 import { registerWindowHandlers, removeWindowHandlers } from './window';
 
@@ -85,7 +87,9 @@ export function initializeIpcHandlers(
   initializeSshHandlers(sshManager, registry, contextCallbacks.rewire);
   initializeContextHandlers(registry, contextCallbacks.rewire);
   initializeMemoryHandlers(registry);
+  // region CAC provider cache clearing wiring
   initializeUtilityHandlers(registry);
+  // endregion CAC
   initializeConfigHandlers({
     onClaudeRootPathUpdated: contextCallbacks.onClaudeRootPathUpdated,
   });

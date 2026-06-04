@@ -3,7 +3,9 @@
  */
 
 import { api } from '@renderer/api';
+// region CAC provider-scoped subagent loading
 import type { CliType } from '@shared/types';
+// endregion CAC
 
 import type { AppState, BreadcrumbItem } from '../types';
 import type { SubagentDetail } from '@renderer/types/data';
@@ -50,12 +52,14 @@ export const createSubagentSlice: StateCreator<AppState, [], [], SubagentSlice> 
     description: string
   ) => {
     set({ subagentDetailLoading: true, subagentDetailError: null });
+    // region CAC provider-scoped subagent loading
     const cliType: CliType = get().selectedCliType;
     try {
       const detail = await api.getSubagentDetail(projectId, sessionId, subagentId, cliType);
       if (get().selectedCliType !== cliType) {
         return;
       }
+    // endregion CAC
 
       if (!detail) {
         set({
@@ -115,6 +119,7 @@ export const createSubagentSlice: StateCreator<AppState, [], [], SubagentSlice> 
 
     set({ subagentDetailLoading: true, subagentDetailError: null });
 
+    // region CAC provider-scoped subagent loading
     const cliType: CliType = state.selectedCliType;
     api
       .getSubagentDetail(projectId, sessionId, targetItem.id, cliType)
@@ -122,6 +127,7 @@ export const createSubagentSlice: StateCreator<AppState, [], [], SubagentSlice> 
         if (get().selectedCliType !== cliType) {
           return;
         }
+        // endregion CAC
         if (detail) {
           set({
             drillDownStack: newStack,

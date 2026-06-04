@@ -57,7 +57,9 @@ export class SessionSearcher {
     projectId: string,
     query: string,
     maxResults: number = 50,
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<SearchSessionsResult> {
     const startedAt = Date.now();
     const results: SearchResult[] = [];
@@ -73,8 +75,10 @@ export class SessionSearcher {
 
     try {
       const baseDir = extractBaseDir(projectId);
+      // region CAC provider-scoped project roots
       const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
       const projectPath = path.join(effectiveProjectsDir, baseDir);
+      // endregion CAC
       const sessionFilter = subprojectRegistry.getSessionFilter(projectId);
 
       if (!(await this.fsProvider.exists(projectPath))) {

@@ -6,7 +6,9 @@ import { api } from '@renderer/api';
 import type { CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
+// region CAC provider-scoped session lists
 import { buildSessionCacheKey } from './projectSlice';
+// endregion CAC
 
 import type { AppState } from '../types';
 import type { Session, SessionSortMode } from '@renderer/types/data';
@@ -110,12 +112,14 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   // Fetch sessions for a specific project (legacy - not paginated)
   fetchSessions: async (projectId: string) => {
     set({ sessionsLoading: true, sessionsError: null });
+    // region CAC provider-scoped session lists
     const cliType: CliType = get().selectedCliType;
     try {
       const sessions = await api.getSessions(projectId, cliType);
       if (get().selectedCliType !== cliType) {
         return;
       }
+    // endregion CAC
       // Sort by max of updatedAt/createdAt (descending)
       const sorted = [...sessions].sort(
         (a, b) =>
@@ -133,7 +137,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
   // Fetch initial page of sessions (paginated)
   fetchSessionsInitial: async (projectId: string) => {
+    // region CAC provider-scoped session lists
     const cliType: CliType = get().selectedCliType;
+    // endregion CAC
     set({
       sessionsLoading: true,
       sessionsError: null,
@@ -154,9 +160,11 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         },
         cliType
       );
+      // region CAC provider-scoped session lists
       if (get().selectedCliType !== cliType) {
         return;
       }
+      // endregion CAC
       set({
         sessions: result.sessions,
         sessionsCursor: result.nextCursor,
@@ -167,6 +175,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
 
       const cacheProjectId = get().selectedProjectId;
       if (cacheProjectId) {
+        // region CAC provider-scoped session lists
         get()._sessionCache.set(buildSessionCacheKey(cliType, cacheProjectId), {
           sessions: result.sessions,
           cursor: result.nextCursor,
@@ -174,6 +183,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
           totalCount: result.totalCount,
           timestamp: Date.now(),
         });
+        // endregion CAC
       }
 
       // Load pinned and hidden sessions after fetching session list
@@ -191,7 +201,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   fetchSessionsMore: async () => {
     const state = get();
     const { selectedProjectId, sessionsCursor, sessionsHasMore, sessionsLoadingMore } = state;
+    // region CAC provider-scoped session lists
     const cliType: CliType = state.selectedCliType;
+    // endregion CAC
 
     // Guard: don't fetch if already loading, no more pages, or no project
     if (!selectedProjectId || !sessionsHasMore || sessionsLoadingMore || !sessionsCursor) {
@@ -211,9 +223,11 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         },
         cliType
       );
+      // region CAC provider-scoped session lists
       if (get().selectedCliType !== cliType) {
         return;
       }
+      // endregion CAC
       const existingIds = new Set(get().sessions.map((s) => s.id));
       const newSessions = result.sessions.filter((s) => !existingIds.has(s.id));
       set((prevState) => {
@@ -288,6 +302,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   // Used for real-time updates when new sessions are added
   refreshSessionsInPlace: async (projectId: string) => {
     const currentState = get();
+    // region CAC provider-scoped session lists
     const cliType: CliType = currentState.selectedCliType;
 
     // Only refresh if viewing this project
@@ -296,6 +311,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
     }
 
     const refreshKey = buildSessionCacheKey(cliType, projectId);
+    // endregion CAC
     const generation = (projectRefreshGeneration.get(refreshKey) ?? 0) + 1;
     projectRefreshGeneration.set(refreshKey, generation);
 
@@ -313,9 +329,11 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       );
 
       // Drop stale responses from older in-flight refreshes
+      // region CAC provider-scoped session lists
       if (projectRefreshGeneration.get(refreshKey) !== generation || get().selectedCliType !== cliType) {
         return;
       }
+      // endregion CAC
 
       // Update sessions without loading state
       set({
@@ -325,6 +343,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         sessionsTotalCount: result.totalCount,
       });
 
+      // region CAC provider-scoped session lists
       get()._sessionCache.set(refreshKey, {
         sessions: result.sessions,
         cursor: result.nextCursor,
@@ -332,6 +351,7 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
         totalCount: result.totalCount,
         timestamp: Date.now(),
       });
+      // endregion CAC
     } catch (error) {
       logger.error('refreshSessionsInPlace error:', error);
     }
@@ -371,7 +391,9 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   loadPinnedSessions: async () => {
     const state = get();
     const projectId = state.selectedProjectId;
+    // region CAC provider-scoped session lists
     const cliType: CliType = state.selectedCliType;
+    // endregion CAC
     if (!projectId) {
       set({ pinnedSessionIds: [] });
       return;
@@ -397,9 +419,11 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
           },
           cliType
         );
+        // region CAC provider-scoped session lists
         if (get().selectedCliType !== cliType) {
           return;
         }
+        // endregion CAC
         if (missingSessions.length > 0) {
           // Re-read sessions in case they changed during the async call
           const latestSessions = get().sessions;

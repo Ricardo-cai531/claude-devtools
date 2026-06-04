@@ -54,7 +54,9 @@ import type {
 } from '@renderer/types/contextInjection';
 import type { ClaudeMdFileInfo, SessionDetail } from '@renderer/types/data';
 import type { AIGroup, SessionConversation } from '@renderer/types/groups';
+// region CAC provider-scoped session detail loading
 import type { CliType } from '@shared/types';
+// endregion CAC
 import type { AgentConfig } from '@shared/types/api';
 import type { StateCreator } from 'zustand';
 
@@ -166,7 +168,9 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
   // Fetch full session detail with chunks and subagents
   fetchSessionDetail: async (projectId: string, sessionId: string, tabId?: string) => {
     const requestGeneration = ++sessionDetailFetchGeneration;
+    // region CAC provider-scoped session detail loading
     const requestCliType: CliType = get().selectedCliType;
+    // endregion CAC
     set({
       sessionDetailLoading: true,
       sessionDetailError: null,
@@ -191,6 +195,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
     try {
       // Initial load — never pass knownFingerprint, so an `unchanged` sentinel
       // cannot be returned at runtime. Narrow defensively for type safety.
+      // region CAC provider-scoped session detail loading
       const response = await api.getSessionDetail(projectId, sessionId, undefined, requestCliType);
       if (
         requestGeneration !== sessionDetailFetchGeneration ||
@@ -198,6 +203,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       ) {
         return;
       }
+      // endregion CAC
       const detail = response && !isSessionDetailUnchanged(response) ? response : null;
 
       // Capture file fingerprint so future refreshes can short-circuit when
@@ -566,7 +572,9 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
   // Used for real-time file change updates to avoid flickering
   refreshSessionInPlace: async (projectId: string, sessionId: string) => {
     const currentState = get();
+    // region CAC provider-scoped session detail loading
     const requestCliType: CliType = currentState.selectedCliType;
+    // endregion CAC
 
     // Check if any tab is viewing this session (across all panes)
     const allTabs = getAllTabs(currentState.paneLayout);
@@ -579,7 +587,9 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       return;
     }
 
+    // region CAC provider-scoped session detail loading
     const refreshKey = `${requestCliType}/${projectId}/${sessionId}`;
+    // endregion CAC
 
     // Coalesce duplicate in-flight refreshes for the same session.
     if (sessionRefreshInFlight.has(refreshKey)) {
@@ -596,6 +606,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       // regression where rapid refreshes paid full IPC + transformation cost
       // even when nothing on disk had changed.
       const knownFingerprint = sessionFileFingerprint.get(refreshKey);
+      // region CAC provider-scoped session detail loading
       const response = await api.getSessionDetail(
         projectId,
         sessionId,
@@ -610,6 +621,7 @@ export const createSessionDetailSlice: StateCreator<AppState, [], [], SessionDet
       ) {
         return;
       }
+      // endregion CAC
 
       if (!response) {
         return;

@@ -92,7 +92,9 @@ async function handleGetSessions(
     }
 
     const { projectScanner } = registry.getActive();
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const sessions = await projectScanner.listSessions(validatedProject.value!, effectiveCliType);
     return sessions;
   } catch (error) {
@@ -124,7 +126,9 @@ async function handleGetSessionsPaginated(
 
     const { projectScanner } = registry.getActive();
     const safeLimit = coercePageLimit(limit, 20);
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const result = await projectScanner.listSessionsPaginated(
       validatedProject.value!,
       cursor,
@@ -184,7 +188,9 @@ async function handleGetSessionsByIds(
     const { projectScanner } = registry.getActive();
     const fsType = projectScanner.getFileSystemProvider().type;
     const metadataLevel = options?.metadataLevel ?? (fsType === 'ssh' ? 'light' : 'deep');
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const results = await Promise.all(
       validIds.map((id) =>
         projectScanner.getSessionWithOptions(
@@ -225,13 +231,17 @@ async function handleGetSessionDetail(
       return null;
     }
 
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const { projectScanner, sessionParser, subagentResolver, chunkBuilder, dataCache } =
       registry.getActive();
 
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
+    // region CAC provider-scoped session cache
     const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, effectiveCliType);
+    // endregion CAC
 
     // Stat the JSONL file so we can fingerprint the cache entry.
     // Without this, a missed FileWatcher event leaves a stale cache entry
@@ -343,7 +353,9 @@ async function handleGetSessionGroups(
       );
       return [];
     }
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const { sessionParser, subagentResolver, chunkBuilder } = registry.getActive();
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
@@ -390,13 +402,17 @@ async function handleGetSessionMetrics(
     if (!validatedProject.valid || !validatedSession.valid) {
       return null;
     }
+    // region CAC provider-scoped session cache
     const effectiveCliType: CliType = (cliType as CliType) ?? DEFAULT_CLI_TYPE;
+    // endregion CAC
     const { sessionParser, dataCache } = registry.getActive();
     const safeProjectId = validatedProject.value!;
     const safeSessionId = validatedSession.value!;
 
     // Try to get from cache first
+    // region CAC provider-scoped session cache
     const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, effectiveCliType);
+    // endregion CAC
     const cached = dataCache.get(cacheKey);
 
     if (cached) {

@@ -113,8 +113,10 @@ export class ProjectScanner {
     }
   >();
 
+  // region CAC provider-scoped scanner/cache state
   /** Cached project list for search — avoids re-scanning disk on every query */
   private searchProjectCache = new Map<CliType, { projects: Project[]; timestamp: number }>();
+  // endregion CAC
 
   // Delegated services
   private readonly fsProvider: FileSystemProvider;
@@ -1175,6 +1177,7 @@ export class ProjectScanner {
     return this.fsProvider;
   }
 
+  // region CAC provider-scoped scanner/cache state
   /**
    * Clear the search project cache.
    * Called when switching CLI providers to ensure stale project lists are not reused.
@@ -1182,6 +1185,7 @@ export class ProjectScanner {
   clearSearchCache(): void {
     this.searchProjectCache.clear();
   }
+  // endregion CAC
 
   /**
    * Invalidate internal caches for a project.

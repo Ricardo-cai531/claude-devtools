@@ -1,3 +1,6 @@
+// region CAC provider-scoped session store tests
+// Session slice tests cover provider-scoped session behavior.
+// endregion CAC
 /**
  * Session slice unit tests.
  * Tests session state management including fetching, pagination, and selection.

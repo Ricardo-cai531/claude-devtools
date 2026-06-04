@@ -207,6 +207,7 @@ export class DataCache {
   // Key Building
   // ===========================================================================
 
+  // region CAC provider-scoped cache keys
   /**
    * Build a cache key from project and session IDs.
    * When cliType is provided and not claude-code, prefixes the key to prevent
@@ -218,7 +219,9 @@ export class DataCache {
     }
     return `${projectId}/${sessionId}`;
   }
+  // endregion CAC
 
+  // region CAC provider-scoped cache keys
   /**
    * Parse a cache key into project and session IDs.
    */
@@ -236,6 +239,7 @@ export class DataCache {
     if (parts.length !== 2) return null;
     return { projectId: parts[0], sessionId: parts[1] };
   }
+  // endregion CAC
 
   // ===========================================================================
   // Invalidation

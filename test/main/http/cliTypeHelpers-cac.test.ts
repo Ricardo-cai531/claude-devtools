@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractCliType } from '../../../src/main/http/cliTypeHelpers';
+import { extractCliType } from '../../../src/main/http/cliTypeHelpers-cac';
 
 describe('extractCliType', () => {
   it('returns codeagent when query cliType is codeagent', () => {

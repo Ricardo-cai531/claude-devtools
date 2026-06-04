@@ -77,9 +77,11 @@ function formatDuration(ms: number): string {
   return `${minutes}m ${remainingSeconds}s`;
 }
 
+// region CAC provider-specific agent display label
 function getAgentDisplayName(cliType: string): string {
   return cliType === 'codeagent' ? 'CodeAgent' : 'Claude';
 }
+// endregion CAC
 
 interface AIChatGroupProps {
   aiGroup: AIGroup;
@@ -150,8 +152,10 @@ const AIChatGroupInner = ({
     if (!id) return false;
     return s.sessions.find((sess) => sess.id === id)?.isOngoing ?? false;
   });
+  // region CAC provider-specific agent display label
   const selectedCliType = useStore((s) => s.selectedCliType);
   const agentDisplayName = getAgentDisplayName(selectedCliType);
+  // endregion CAC
 
   // Per-tab session data subscriptions, falling back to global state
   const {

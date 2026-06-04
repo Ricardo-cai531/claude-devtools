@@ -1,0 +1,27 @@
+{
+  "baseline": "7b3046ce6f5db0fd61c9914ca9ab04c1f0a0d0d4",
+  "fileNameExceptions": [
+    {
+      "path": "AGENTS.md",
+      "reason": "Project instruction file name is externally constrained."
+    },
+    {
+      "path": "package.json",
+      "reason": "Package manifest name is externally constrained."
+    },
+    {
+      "path": "openspec/**",
+      "reason": "OpenSpec artifact paths are schema-constrained and archived by convention."
+    }
+  ],
+  "markerExceptions": [
+    {
+      "path": "package.json",
+      "reason": "JSON manifests cannot contain source-code region comments."
+    },
+    {
+      "path": "openspec/**",
+      "reason": "OpenSpec artifacts describe behavior and are not upstream source files."
+    }
+  ]
+}

@@ -1,3 +1,6 @@
+// region CAC provider-scoped search tests
+// Global search tests cover provider-scoped CodeAgent routing additions.
+// endregion CAC
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProjectScanner } from '../../../src/main/services/discovery/ProjectScanner';

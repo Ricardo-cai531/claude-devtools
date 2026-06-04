@@ -11,17 +11,23 @@ import { createLogger } from '@shared/utils/logger';
 
 import { validateProjectId } from '../ipc/guards';
 
-import { extractCliType } from './cliTypeHelpers';
+// region CAC provider-aware HTTP cliType selection
+import { extractCliType } from './cliTypeHelpers-cac';
+// endregion CAC
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
 
 const logger = createLogger('HTTP:projects');
 
 export function registerProjectRoutes(app: FastifyInstance, services: HttpServices): void {
+  // region CAC provider-aware HTTP cliType selection
   app.get('/api/projects', async (request) => {
+  // endregion CAC
     try {
+      // region CAC provider-aware HTTP cliType selection
       const cliType = extractCliType(request);
       const projects = await services.projectScanner.scan(cliType);
+      // endregion CAC
       return projects;
     } catch (error) {
       logger.error('Error in GET /api/projects:', error);
@@ -29,10 +35,14 @@ export function registerProjectRoutes(app: FastifyInstance, services: HttpServic
     }
   });
 
+  // region CAC provider-aware HTTP cliType selection
   app.get('/api/repository-groups', async (request) => {
+  // endregion CAC
     try {
+      // region CAC provider-aware HTTP cliType selection
       const cliType = extractCliType(request);
       const groups = await services.projectScanner.scanWithWorktreeGrouping(cliType);
+      // endregion CAC
       return groups;
     } catch (error) {
       logger.error('Error in GET /api/repository-groups:', error);
@@ -48,11 +58,13 @@ export function registerProjectRoutes(app: FastifyInstance, services: HttpServic
         return [];
       }
 
+      // region CAC provider-aware HTTP cliType selection
       const cliType = extractCliType(request);
       const sessions = await services.projectScanner.listWorktreeSessions(
         validated.value!,
         cliType
       );
+      // endregion CAC
       return sessions;
     } catch (error) {
       logger.error(`Error in GET /api/worktrees/${request.params.id}/sessions:`, error);

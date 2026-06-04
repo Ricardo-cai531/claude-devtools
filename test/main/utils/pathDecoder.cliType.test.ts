@@ -1,3 +1,6 @@
+// region CAC provider-aware path decoder tests
+// Path decoder tests cover provider-specific CodeAgent path behavior.
+// endregion CAC
 /**
  * Tests for pathDecoder with multi-cliType support.
  *

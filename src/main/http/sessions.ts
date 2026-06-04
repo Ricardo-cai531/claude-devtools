@@ -15,7 +15,9 @@ import { createLogger } from '@shared/utils/logger';
 import { coercePageLimit, validateProjectId, validateSessionId } from '../ipc/guards';
 import { DataCache } from '../services';
 
-import { extractCliType } from './cliTypeHelpers';
+// region CAC provider-aware HTTP cliType selection
+import { extractCliType } from './cliTypeHelpers-cac';
+// endregion CAC
 import type { SessionsByIdsOptions, SessionsPaginationOptions } from '../types';
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
@@ -34,10 +36,12 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return [];
         }
 
+        // region CAC provider-aware HTTP cliType selection
         const sessions = await services.projectScanner.listSessions(
           validated.value!,
           extractCliType(request)
         );
+        // endregion CAC
         return sessions;
       } catch (error) {
         logger.error(`Error in GET sessions for ${request.params.projectId}:`, error);
@@ -75,6 +79,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
         metadataLevel: request.query.metadataLevel,
       };
 
+      // region CAC provider-aware HTTP cliType selection
       const result = await services.projectScanner.listSessionsPaginated(
         validated.value!,
         cursor,
@@ -82,6 +87,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
         options,
         extractCliType(request)
       );
+      // endregion CAC
       return result;
     } catch (error) {
       logger.error(`Error in GET sessions-paginated for ${request.params.projectId}:`, error);
@@ -106,7 +112,9 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return [];
         }
         const { metadataLevel } = request.body as SessionsByIdsOptions;
+        // region CAC provider-aware HTTP cliType selection
         const cliType = extractCliType(request);
+        // endregion CAC
 
         // Cap at 50 IDs
         const capped = sessionIds.slice(0, 50);
@@ -126,6 +134,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const fsType = services.projectScanner.getFileSystemProvider().type;
         const effectiveMetadataLevel = metadataLevel ?? (fsType === 'ssh' ? 'light' : 'deep');
+        // region CAC provider-aware HTTP cliType selection
         const results = await Promise.all(
           validIds.map((id) =>
             services.projectScanner.getSessionWithOptions(
@@ -138,6 +147,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
             )
           )
         );
+        // endregion CAC
 
         return results.filter((s): s is NonNullable<typeof s> => s !== null);
       } catch (error) {
@@ -163,8 +173,10 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        // region CAC provider-aware HTTP cliType selection
         const cliType = extractCliType(request);
         const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
+        // endregion CAC
 
         // Check cache first
         let sessionDetail = services.dataCache.get(cacheKey);
@@ -172,6 +184,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return sessionDetail;
         }
 
+        // region CAC provider-aware HTTP cliType selection
         const fsType = services.projectScanner.getFileSystemProvider().type;
         // In SSH mode, avoid an extra deep metadata scan before full parse.
         const session = await services.projectScanner.getSessionWithOptions(
@@ -182,6 +195,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           },
           cliType
         );
+        // endregion CAC
         if (!session) {
           logger.error(`Session not found: ${safeSessionId}`);
           return null;
@@ -239,7 +253,9 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        // region CAC provider-aware HTTP cliType selection
         const cliType = extractCliType(request);
+        // endregion CAC
 
         const parsedSession = await services.sessionParser.parseSession(
           safeProjectId,
@@ -279,10 +295,12 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        // region CAC provider-aware HTTP cliType selection
         const cliType = extractCliType(request);
 
         // Try cache first
         const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
+        // endregion CAC
         const cached = services.dataCache.get(cacheKey);
         if (cached) {
           return cached.metrics;
@@ -316,13 +334,16 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         const safeProjectId = validatedProject.value!;
         const safeSessionId = validatedSession.value!;
+        // region CAC provider-aware HTTP cliType selection
         const cliType = extractCliType(request);
         const cacheKey = DataCache.buildKey(safeProjectId, safeSessionId, cliType);
+        // endregion CAC
 
         // Try cache first for session detail
         let detail = services.dataCache.get(cacheKey);
 
         if (!detail) {
+          // region CAC provider-aware HTTP cliType selection
           const fsType = services.projectScanner.getFileSystemProvider().type;
           const session = await services.projectScanner.getSessionWithOptions(
             safeProjectId,
@@ -332,6 +353,7 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
             },
             cliType
           );
+          // endregion CAC
           if (!session) return null;
 
           const parsedSession = await services.sessionParser.parseSession(

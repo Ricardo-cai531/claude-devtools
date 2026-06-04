@@ -1,3 +1,6 @@
+// region CAC provider switching store tests
+// CLI slice tests cover provider switching behavior.
+// endregion CAC
 /**
  * Unit tests for cliSlice - Zustand store slice for CLI provider selection.
  *

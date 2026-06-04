@@ -43,7 +43,9 @@ export class ProjectPathResolver {
   async resolveProjectPath(
     projectId: string,
     options?: ResolveProjectPathOptions,
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<string> {
     const opts = options ?? {};
 
@@ -69,7 +71,9 @@ export class ProjectPathResolver {
 
     const sessionPaths = opts.sessionPaths?.length
       ? opts.sessionPaths
+      // region CAC provider-scoped project roots
       : await this.listSessionPaths(projectId, projectsDirOverride);
+      // endregion CAC
 
     // In SSH mode, avoid scanning every remote session file just to resolve display path.
     // One successful cwd extraction is sufficient.
@@ -105,6 +109,7 @@ export class ProjectPathResolver {
     this.projectPathCache.clear();
   }
 
+  // region CAC provider-scoped project roots
   private async listSessionPaths(
     projectId: string,
     projectsDirOverride?: string
@@ -113,6 +118,7 @@ export class ProjectPathResolver {
       projectsDirOverride ?? this.projectsDir,
       extractBaseDir(projectId)
     );
+  // endregion CAC
     if (!(await this.fsProvider.exists(projectDir))) {
       return [];
     }

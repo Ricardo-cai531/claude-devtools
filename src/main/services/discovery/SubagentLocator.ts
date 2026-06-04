@@ -49,14 +49,18 @@ export class SubagentLocator {
   async hasSubagents(
     projectId: string,
     sessionId: string,
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<boolean> {
     // Check NEW structure: {projectId}/{sessionId}/subagents/
+    // region CAC provider-scoped project roots
     const newSubagentsPath = buildSubagentsPath(
       projectsDirOverride ?? this.projectsDir,
       projectId,
       sessionId
     );
+    // endregion CAC
     if (await this.fsProvider.exists(newSubagentsPath)) {
       try {
         const entries = await this.fsProvider.readdir(newSubagentsPath);
@@ -107,14 +111,20 @@ export class SubagentLocator {
   async listSubagentFiles(
     projectId: string,
     sessionId: string,
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<string[]> {
+    // region CAC provider-scoped project roots
     const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
+    // endregion CAC
     const allFiles: string[] = [];
 
     try {
       // Scan NEW structure: {projectId}/{sessionId}/subagents/agent-*.jsonl
+      // region CAC provider-scoped project roots
       const newSubagentsPath = buildSubagentsPath(effectiveProjectsDir, projectId, sessionId);
+      // endregion CAC
       if (await this.fsProvider.exists(newSubagentsPath)) {
         // CodeAgent: recursively scan subagents/ subdirectories
         if (this.cliType === 'codeagent') {
@@ -139,11 +149,13 @@ export class SubagentLocator {
     // CodeAgent: scan remote-agents/ directory
     if (this.cliType === 'codeagent') {
       try {
+        // region CAC provider-scoped project roots
         const remoteAgentsPath = this.getRemoteAgentsPath(
           projectId,
           sessionId,
           effectiveProjectsDir
         );
+        // endregion CAC
         if (await this.fsProvider.exists(remoteAgentsPath)) {
           const entries = await this.fsProvider.readdir(remoteAgentsPath);
           const remoteFiles = entries
@@ -159,11 +171,13 @@ export class SubagentLocator {
     try {
       // Scan OLD structure: {projectId}/agent-*.jsonl
       // Must filter by sessionId since all sessions share the same project root
+      // region CAC provider-scoped project roots
       const oldFiles = await this.getProjectRootSubagentFiles(
         projectId,
         sessionId,
         effectiveProjectsDir
       );
+      // endregion CAC
       allFiles.push(...oldFiles);
     } catch (error) {
       logger.error(`Error scanning OLD subagent structure for project ${projectId}:`, error);
@@ -214,13 +228,17 @@ export class SubagentLocator {
   async getProjectRootSubagentFiles(
     projectId: string,
     sessionId: string,
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<string[]> {
     try {
+      // region CAC provider-scoped project roots
       const projectPath = path.join(
         projectsDirOverride ?? this.projectsDir,
         extractBaseDir(projectId)
       );
+      // endregion CAC
 
       if (!(await this.fsProvider.exists(projectPath))) {
         return [];
@@ -281,9 +299,11 @@ export class SubagentLocator {
    * @param sessionId - The session ID
    * @returns Path to the subagents directory
    */
+  // region CAC provider-scoped project roots
   getSubagentsPath(projectId: string, sessionId: string, projectsDirOverride?: string): string {
     return buildSubagentsPath(projectsDirOverride ?? this.projectsDir, projectId, sessionId);
   }
+  // endregion CAC
 
   /**
    * Gets the path to the remote-agents directory (CodeAgent only).
@@ -293,8 +313,10 @@ export class SubagentLocator {
    * @param projectsDirOverride - Optional override for the projects directory
    * @returns Path to the remote-agents directory
    */
+  // region CAC provider-scoped project roots
   getRemoteAgentsPath(projectId: string, sessionId: string, projectsDirOverride?: string): string {
     const baseDir = extractBaseDir(projectId);
     return path.join(projectsDirOverride ?? this.projectsDir, baseDir, sessionId, 'remote-agents');
   }
+  // endregion CAC
 }

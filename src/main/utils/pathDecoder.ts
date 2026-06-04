@@ -3,7 +3,9 @@ import { DEFAULT_CLI_TYPE } from '@shared/types';
 import * as os from 'os';
 import * as path from 'path';
 
+// region CAC provider-aware path decoding
 import { providerRegistry } from '../services/providers';
+// endregion CAC
 
 /**
  * Utility functions for encoding/decoding Claude Code project directory names.
@@ -85,6 +87,7 @@ export function decodePath(encodedName: string): string {
  * @param encodedName - The encoded directory name
  * @returns The project name
  */
+// region CAC provider-aware path decoding
 export function extractProjectName(
   encodedName: string,
   cwdHint?: string,
@@ -113,6 +116,7 @@ export function extractProjectName(
   const segments = decoded.split('/').filter(Boolean);
   return segments[segments.length - 1] || encodedName;
 }
+// endregion CAC
 
 /**
  * Translate WSL mount paths (/mnt/X/...) to Windows drive-letter paths (X:/...)
@@ -135,6 +139,7 @@ export function translateWslMountPath(posixPath: string): string {
 // Validation
 // =============================================================================
 
+// region CAC provider-aware path decoding
 /**
  * Validates if a directory name follows the CLI provider's encoding pattern.
  *
@@ -191,6 +196,7 @@ export function isValidEncodedPath(encodedName: string, cliType?: CliType): bool
 
   return !encodedName.includes(':', firstColon + 1);
 }
+// endregion CAC
 
 /**
  * Validates a project ID that may be either a plain encoded path or

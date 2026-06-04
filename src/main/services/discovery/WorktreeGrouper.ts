@@ -51,7 +51,9 @@ export class WorktreeGrouper {
    */
   async groupByRepository(
     projects: Project[],
+    // region CAC provider-scoped project roots
     projectsDirOverride?: string
+    // endregion CAC
   ): Promise<RepositoryGroup[]> {
     if (projects.length === 0) {
       return [];
@@ -80,8 +82,10 @@ export class WorktreeGrouper {
     await Promise.all(
       projects.map(async (project) => {
         const baseDir = extractBaseDir(project.id);
+        // region CAC provider-scoped project roots
         const effectiveProjectsDir = projectsDirOverride ?? this.projectsDir;
         const projectPath = path.join(effectiveProjectsDir, baseDir);
+        // endregion CAC
         const sessionFilter = subprojectRegistry.getSessionFilter(project.id);
         const filteredSessions: string[] = [];
 

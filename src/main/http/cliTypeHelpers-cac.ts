@@ -1,3 +1,4 @@
+// CAC: Shared HTTP cliType helpers added for provider-aware CodeAgent routing.
 /**
  * Shared helpers for HTTP route handlers.
  */

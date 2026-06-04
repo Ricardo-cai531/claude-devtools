@@ -15,7 +15,9 @@ import {
   validateSessionId,
 } from '../ipc/guards';
 
-import { extractCliType } from './cliTypeHelpers';
+// region CAC provider-aware HTTP cliType selection
+import { extractCliType } from './cliTypeHelpers-cac';
+// endregion CAC
 import type { HttpServices } from './index';
 import type { FastifyInstance } from 'fastify';
 
@@ -46,8 +48,10 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
       const result = await services.projectScanner.searchSessions(
         validatedProject.value!,
         validatedQuery.value!,
+        // region CAC provider-aware HTTP cliType selection
         maxResults,
         extractCliType(request)
+        // endregion CAC
       );
       return result;
     } catch (error) {
@@ -75,8 +79,10 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
 
       const result = await services.projectScanner.searchAllProjects(
         validatedQuery.value!,
+        // region CAC provider-aware HTTP cliType selection
         maxResults,
         extractCliType(request)
+        // endregion CAC
       );
       return result;
     } catch (error) {
@@ -95,10 +101,12 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false };
       }
 
+      // region CAC provider-aware HTTP cliType selection
       return await services.projectScanner.findSessionById(
         validated.value!,
         extractCliType(request)
       );
+      // endregion CAC
     } catch (error) {
       logger.error(`Error in GET locate session ${request.params.sessionId}:`, error);
       return { found: false };
@@ -115,10 +123,12 @@ export function registerSearchRoutes(app: FastifyInstance, services: HttpService
         return { found: false, results: [] };
       }
 
+      // region CAC provider-aware HTTP cliType selection
       return await services.projectScanner.findSessionsByPartialId(
         fragment,
         extractCliType(request)
       );
+      // endregion CAC
     } catch (error) {
       logger.error(`Error in GET search-by-id ${request.params.fragment}:`, error);
       return { found: false, results: [] };

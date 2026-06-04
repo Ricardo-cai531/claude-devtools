@@ -223,7 +223,9 @@ export const CommandPalette = (): React.JSX.Element | null => {
     repositoryGroups,
     fetchRepositoryGroups,
     selectRepository,
+    // region CAC provider-scoped command palette search
     selectedCliType,
+    // endregion CAC
   } = useStore(
     useShallow((s) => ({
       commandPaletteOpen: s.commandPaletteOpen,
@@ -233,7 +235,9 @@ export const CommandPalette = (): React.JSX.Element | null => {
       repositoryGroups: s.repositoryGroups,
       fetchRepositoryGroups: s.fetchRepositoryGroups,
       selectRepository: s.selectRepository,
+      // region CAC provider-scoped command palette search
       selectedCliType: s.selectedCliType,
+      // endregion CAC
     }))
   );
 
@@ -250,11 +254,13 @@ export const CommandPalette = (): React.JSX.Element | null => {
     FindSessionsByPartialIdResult['results']
   >([]);
   const latestSearchRequestRef = useRef(0);
+  // region CAC provider-scoped command palette search
   const latestCliTypeRef = useRef(selectedCliType);
 
   useEffect(() => {
     latestCliTypeRef.current = selectedCliType;
   }, [selectedCliType]);
+  // endregion CAC
 
   // Memoize query classification to avoid redundant calls per render
   const queryIsUUID = useMemo(() => isUUID(query), [query]);
@@ -355,6 +361,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      // region CAC provider-scoped command palette search
       const requestCliType = selectedCliType;
       try {
         const result = await api.findSessionById(query.trim(), requestCliType);
@@ -363,6 +370,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
           latestCliTypeRef.current !== requestCliType
         )
           return;
+      // endregion CAC
         setSessionIdMatch(result);
         setSessionResults([]);
         setTotalMatches(0);
@@ -399,6 +407,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      // region CAC provider-scoped command palette search
       const requestCliType = selectedCliType;
       try {
         const result = await api.findSessionsByPartialId(query.trim(), requestCliType);
@@ -407,6 +416,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
           latestCliTypeRef.current !== requestCliType
         )
           return;
+      // endregion CAC
         setPartialIdMatches(result.results);
         setSelectedIndex(0);
       } catch (error) {
@@ -451,6 +461,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
       const requestId = latestSearchRequestRef.current + 1;
       latestSearchRequestRef.current = requestId;
       setLoading(true);
+      // region CAC provider-scoped command palette search
       const requestCliType = selectedCliType;
       try {
         const searchResult = globalSearchEnabled
@@ -462,6 +473,7 @@ export const CommandPalette = (): React.JSX.Element | null => {
         ) {
           return;
         }
+      // endregion CAC
         setSessionResults(searchResult.results);
         setTotalMatches(searchResult.totalMatches);
         setSearchIsPartial(!!searchResult.isPartial);

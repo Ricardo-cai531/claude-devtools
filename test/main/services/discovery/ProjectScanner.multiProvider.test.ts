@@ -1,3 +1,6 @@
+// region CAC provider-scoped scanner tests
+// ProjectScanner tests cover provider-scoped CodeAgent discovery additions.
+// endregion CAC
 /**
  * Tests for ProjectScanner with multi-provider support.
  *

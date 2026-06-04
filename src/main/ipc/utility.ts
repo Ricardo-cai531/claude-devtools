@@ -21,12 +21,15 @@ import {
 import { providerRegistry } from '../services/providers';
 
 import type { AgentConfig } from '@shared/types/api';
+// region CAC provider cache clearing wiring
 import type { ServiceContextRegistry } from '../services';
+// endregion CAC
 
 const logger = createLogger('IPC:utility');
 import { validateFilePath, validateOpenPath } from '../utils/pathValidation';
 import { countTokens } from '../utils/tokenizer';
 
+// region CAC provider cache clearing wiring
 // Service registry - set via initialize
 let registry: ServiceContextRegistry;
 
@@ -36,6 +39,7 @@ let registry: ServiceContextRegistry;
 export function initializeUtilityHandlers(contextRegistry: ServiceContextRegistry): void {
   registry = contextRegistry;
 }
+// endregion CAC
 
 /**
  * Registers all utility-related IPC handlers.
@@ -43,7 +47,9 @@ export function initializeUtilityHandlers(contextRegistry: ServiceContextRegistr
 export function registerUtilityHandlers(ipcMain: IpcMain): void {
   ipcMain.handle('get-app-version', handleGetAppVersion);
   ipcMain.handle('get-providers', handleGetProviders);
+  // region CAC provider cache clearing wiring
   ipcMain.handle('clear-provider-caches', handleClearProviderCaches);
+  // endregion CAC
   ipcMain.handle('shell:openPath', handleShellOpenPath);
   ipcMain.handle('shell:openExternal', handleShellOpenExternal);
   ipcMain.handle('read-claude-md-files', handleReadClaudeMdFiles);
@@ -65,7 +71,9 @@ export function removeUtilityHandlers(ipcMain: IpcMain): void {
   ipcMain.removeHandler('read-directory-claude-md');
   ipcMain.removeHandler('read-mentioned-file');
   ipcMain.removeHandler('read-agent-configs');
+  // region CAC provider cache clearing wiring
   ipcMain.removeHandler('clear-provider-caches');
+  // endregion CAC
 
   logger.info('Utility handlers removed');
 }
@@ -90,6 +98,7 @@ function handleGetProviders() {
   return providerRegistry.getProviderInfos();
 }
 
+// region CAC provider cache clearing wiring
 /**
  * Handler for 'clear-provider-caches' IPC call.
  * Clears main-process caches (DataCache, searchProjectCache) when switching CLI providers.
@@ -104,6 +113,7 @@ function handleClearProviderCaches() {
     logger.error('Error clearing provider caches:', error);
   }
 }
+// endregion CAC
 
 /**
  * Handler for 'shell:openExternal' IPC call.

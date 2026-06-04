@@ -23,9 +23,11 @@ export interface SessionCacheEntry {
   timestamp: number;
 }
 
+// region CAC provider-scoped session cache
 export function buildSessionCacheKey(cliType: CliType, projectId: string): string {
   return `${cliType}:${projectId}`;
 }
+// endregion CAC
 
 export interface ProjectSlice {
   // State
@@ -55,12 +57,14 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
   // Fetch all projects from main process
   fetchProjects: async () => {
     set({ projectsLoading: true, projectsError: null });
+    // region CAC provider-scoped project loading
     const cliType: CliType = get().selectedCliType;
     try {
       const projects = await api.getProjects(cliType);
       if (get().selectedCliType !== cliType) {
         return;
       }
+    // endregion CAC
       // Sort by most recent session (descending)
       const sorted = [...projects].sort(
         (a, b) => (b.mostRecentSession ?? 0) - (a.mostRecentSession ?? 0)
@@ -76,8 +80,10 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
 
   // Select a project and fetch its sessions (paginated)
   selectProject: (id: string) => {
+    // region CAC provider-scoped session cache
     const cacheKey = buildSessionCacheKey(get().selectedCliType, id);
     const cached = get()._sessionCache.get(cacheKey);
+    // endregion CAC
 
     if (cached) {
       set({
@@ -95,7 +101,9 @@ export const createProjectSlice: StateCreator<AppState, [], [], ProjectSlice> = 
         sessionDetailError: null,
       });
       // Invalidate stale cache so fetchSessionsInitial() overwrites with fresh data
+      // region CAC provider-scoped session cache
       get()._sessionCache.delete(cacheKey);
+      // endregion CAC
     } else {
       set({
         selectedProjectId: id,

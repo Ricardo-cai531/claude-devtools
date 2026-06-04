@@ -143,7 +143,9 @@ ipcRenderer.on(
 const electronAPI: ElectronAPI = {
   getAppVersion: () => ipcRenderer.invoke('get-app-version'),
   getProviders: () => ipcRenderer.invoke('get-providers'),
+  // region CAC provider cache clearing wiring
   clearProviderCaches: () => ipcRenderer.invoke('clear-provider-caches'),
+  // endregion CAC
   getProjects: (cliType?: CliType) => ipcRenderer.invoke('get-projects', cliType),
   getSessions: (projectId: string, cliType?: CliType) =>
     ipcRenderer.invoke('get-sessions', projectId, cliType),

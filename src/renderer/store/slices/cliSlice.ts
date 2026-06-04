@@ -76,6 +76,7 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
 
     // Reset project/session state when switching providers
     // This ensures we don't show stale data from a different provider
+    // region CAC provider switching state isolation
     set({
       projects: [],
       projectsLoading: false,
@@ -125,6 +126,7 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
     // Clear main-process caches for the new provider
     // This ensures stale DataCache entries and searchProjectCache are not reused
     void window.electronAPI.clearProviderCaches();
+    // endregion CAC
 
     // Fetch projects for the new provider
     // This will trigger a cascade: fetchProjects -> selectProject -> fetchSessions

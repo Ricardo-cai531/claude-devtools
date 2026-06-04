@@ -353,7 +353,9 @@ export interface HttpServerAPI {
 export interface ElectronAPI {
   getAppVersion: () => Promise<string>;
   getProviders: () => Promise<ProviderInfo[]>;
+  // region CAC provider-aware API surface
   clearProviderCaches: () => Promise<void>;
+  // endregion CAC
   getProjects: (cliType?: CliType) => Promise<Project[]>;
   getSessions: (projectId: string, cliType?: CliType) => Promise<Session[]>;
   getSessionsPaginated: (
