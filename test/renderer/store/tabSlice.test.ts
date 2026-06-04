@@ -102,13 +102,37 @@ describe('tabSlice', () => {
         expect(sessionTabs).toHaveLength(2);
       });
 
-      it('should not deduplicate dashboard tabs', () => {
-        store.getState().openDashboard();
+      // region CAC pinned dashboard action
+      it('should create dashboard tab when none exists', () => {
         store.getState().openDashboard();
 
-        expect(store.getState().openTabs).toHaveLength(2);
-        expect(store.getState().openTabs.filter((t) => t.type === 'dashboard')).toHaveLength(2);
+        const dashboardTab = store.getState().openTabs[0];
+        expect(store.getState().openTabs).toHaveLength(1);
+        expect(dashboardTab.type).toBe('dashboard');
+        expect(store.getState().activeTabId).toBe(dashboardTab.id);
       });
+
+      it('should focus existing dashboard tab instead of opening duplicates', () => {
+        store.getState().openTab({
+          type: 'session',
+          sessionId: 'session-1',
+          projectId: 'project-1',
+          label: 'Session 1',
+        });
+        const sessionTabId = store.getState().activeTabId;
+
+        store.getState().openDashboard();
+        const dashboardTabId = store.getState().activeTabId;
+
+        store.getState().setActiveTab(sessionTabId!);
+        expect(store.getState().activeTabId).not.toBe(dashboardTabId);
+
+        store.getState().openDashboard();
+
+        expect(store.getState().openTabs.filter((t) => t.type === 'dashboard')).toHaveLength(1);
+        expect(store.getState().activeTabId).toBe(dashboardTabId);
+      });
+      // endregion CAC
     });
 
     describe('dashboard replacement', () => {

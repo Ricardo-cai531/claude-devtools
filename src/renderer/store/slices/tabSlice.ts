@@ -368,6 +368,14 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set, ge
     const focusedPane = findPane(paneLayout, paneLayout.focusedPaneId);
     if (!focusedPane) return;
 
+    // region CAC pinned dashboard action
+    const existing = getAllTabs(paneLayout).find((tab) => tab.type === 'dashboard');
+    if (existing) {
+      state.setActiveTab(existing.id);
+      return;
+    }
+    // endregion CAC
+
     const newTab: Tab = {
       id: generateUUID(),
       type: 'dashboard',

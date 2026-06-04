@@ -15,7 +15,7 @@ import { isElectronMode } from '@renderer/api';
 import { HEADER_ROW1_HEIGHT } from '@renderer/constants/layout';
 import { useStore } from '@renderer/store';
 import { formatShortcut } from '@renderer/utils/stringUtils';
-import { BarChart3, Bell, PanelLeft, Plus, RefreshCw } from 'lucide-react';
+import { BarChart3, Bell, FolderGit2, PanelLeft, RefreshCw } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { MoreMenu } from './MoreMenu';
@@ -375,7 +375,7 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
         className="ml-2 flex shrink-0 items-center gap-1"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
-        {/* New tab button */}
+        {/* Dashboard / all projects button */}
         <button
           onClick={openDashboard}
           onMouseEnter={() => setNewTabHover(true)}
@@ -385,9 +385,9 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
             color: newTabHover ? 'var(--color-text)' : 'var(--color-text-muted)',
             backgroundColor: newTabHover ? 'var(--color-surface-raised)' : 'transparent',
           }}
-          title="New tab (Dashboard)"
+          title="Open all projects"
         >
-          <Plus className="size-4" />
+          <FolderGit2 className="size-4" />
         </button>
 
         {/* region CAC local session statistics */}
