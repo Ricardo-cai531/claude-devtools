@@ -17,6 +17,9 @@ import { createProjectSlice } from './slices/projectSlice';
 import { createRepositorySlice } from './slices/repositorySlice';
 import { createSessionDetailSlice } from './slices/sessionDetailSlice';
 import { createSessionSlice } from './slices/sessionSlice';
+// region CAC local session statistics
+import { createStatsSlice } from './slices/statsSlice-cac';
+// endregion CAC
 import { createSubagentSlice } from './slices/subagentSlice';
 import { createTabSlice } from './slices/tabSlice';
 import { createTabUISlice } from './slices/tabUISlice';
@@ -36,6 +39,9 @@ export const useStore = create<AppState>()((...args) => ({
   ...createProjectSlice(...args),
   ...createRepositorySlice(...args),
   ...createSessionSlice(...args),
+  // region CAC local session statistics
+  ...createStatsSlice(...args),
+  // endregion CAC
   ...createSessionDetailSlice(...args),
   ...createSubagentSlice(...args),
   ...createConversationSlice(...args),
@@ -243,6 +249,9 @@ export function initializeNotificationListeners(): () => void {
       }
 
       const state = useStore.getState();
+      // region CAC local session statistics
+      state.markSessionStatsStale();
+      // endregion CAC
       const selectedProjectId = state.selectedProjectId;
       const selectedProjectBaseId = getBaseProjectId(selectedProjectId);
       const eventProjectBaseId = getBaseProjectId(event.projectId);

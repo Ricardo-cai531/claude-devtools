@@ -14,6 +14,9 @@ import type {
   TriggerTestResult,
 } from './notifications';
 import type { WaterfallData } from './visualization';
+// region CAC local session statistics
+import type { SessionStatsFilters, SessionStatsResponse } from './sessionStats-cac';
+// endregion CAC
 import type {
   ConversationGroup,
   FileChangeEvent,
@@ -355,6 +358,9 @@ export interface ElectronAPI {
   getProviders: () => Promise<ProviderInfo[]>;
   // region CAC provider-aware API surface
   clearProviderCaches: () => Promise<void>;
+  // endregion CAC
+  // region CAC local session statistics
+  getSessionStats: (filters: Partial<SessionStatsFilters>) => Promise<SessionStatsResponse | null>;
   // endregion CAC
   getProjects: (cliType?: CliType) => Promise<Project[]>;
   getSessions: (projectId: string, cliType?: CliType) => Promise<Session[]>;

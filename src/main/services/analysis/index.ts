@@ -24,3 +24,7 @@ export * from './SubagentDetailBuilder';
 export * from './ToolExecutionBuilder';
 export * from './ToolResultExtractor';
 export * from './ToolSummaryFormatter';
+
+// region CAC local session statistics
+export * from './SessionStatsService-cac';
+// endregion CAC

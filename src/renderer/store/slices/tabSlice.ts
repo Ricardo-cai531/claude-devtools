@@ -47,6 +47,9 @@ export interface TabSlice {
   closeTab: (tabId: string) => void;
   setActiveTab: (tabId: string) => void;
   openDashboard: () => void;
+  // region CAC local session statistics
+  openStatisticsTab: () => void;
+  // endregion CAC
   getActiveTab: () => Tab | null;
   isSessionOpen: (sessionId: string) => boolean;
   enqueueTabNavigation: (tabId: string, request: TabNavigationRequest) => void;
@@ -380,6 +383,36 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set, ge
     const newLayout = updatePane(paneLayout, updatedPane);
     set(syncFromLayout(newLayout));
   },
+
+  // region CAC local session statistics
+  openStatisticsTab: () => {
+    const state = get();
+    const { paneLayout } = state;
+    const focusedPane = findPane(paneLayout, paneLayout.focusedPaneId);
+    if (!focusedPane) return;
+
+    const existing = getAllTabs(paneLayout).find((tab) => tab.type === 'statistics');
+    if (existing) {
+      state.setActiveTab(existing.id);
+      return;
+    }
+
+    const newTab: Tab = {
+      id: generateUUID(),
+      type: 'statistics',
+      label: 'Stats',
+      createdAt: Date.now(),
+    };
+
+    const updatedPane = {
+      ...focusedPane,
+      tabs: [...focusedPane.tabs, newTab],
+      activeTabId: newTab.id,
+    };
+    const newLayout = updatePane(paneLayout, updatedPane);
+    set(syncFromLayout(newLayout));
+  },
+  // endregion CAC
 
   // Get the currently active tab (from the focused pane)
   getActiveTab: () => {

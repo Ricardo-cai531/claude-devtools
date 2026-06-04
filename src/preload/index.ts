@@ -30,6 +30,9 @@ import {
   SSH_SAVE_LAST_CONNECTION,
   SSH_STATUS,
   SSH_TEST,
+  // region CAC local session statistics
+  STATS_GET_SESSION_STATS,
+  // endregion CAC
   UPDATER_CHECK,
   UPDATER_DOWNLOAD,
   UPDATER_INSTALL,
@@ -81,6 +84,10 @@ import type {
   OpenTargetId,
   SessionsByIdsOptions,
   SessionsPaginationOptions,
+  // region CAC local session statistics
+  SessionStatsFilters,
+  SessionStatsResponse,
+  // endregion CAC
   SshConfigHostEntry,
   SshConnectionConfig,
   SshConnectionStatus,
@@ -145,6 +152,10 @@ const electronAPI: ElectronAPI = {
   getProviders: () => ipcRenderer.invoke('get-providers'),
   // region CAC provider cache clearing wiring
   clearProviderCaches: () => ipcRenderer.invoke('clear-provider-caches'),
+  // endregion CAC
+  // region CAC local session statistics
+  getSessionStats: (filters: Partial<SessionStatsFilters>) =>
+    ipcRenderer.invoke(STATS_GET_SESSION_STATS, filters) as Promise<SessionStatsResponse | null>,
   // endregion CAC
   getProjects: (cliType?: CliType) => ipcRenderer.invoke('get-projects', cliType),
   getSessions: (projectId: string, cliType?: CliType) =>

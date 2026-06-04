@@ -376,6 +376,9 @@ async function startHttpServer(
       {
         projectScanner: activeContext.projectScanner,
         sessionParser: activeContext.sessionParser,
+        // region CAC local session statistics
+        sessionStatsService: activeContext.sessionStatsService,
+        // endregion CAC
         subagentResolver: activeContext.subagentResolver,
         chunkBuilder: activeContext.chunkBuilder,
         dataCache: activeContext.dataCache,

@@ -15,7 +15,7 @@ import { isElectronMode } from '@renderer/api';
 import { HEADER_ROW1_HEIGHT } from '@renderer/constants/layout';
 import { useStore } from '@renderer/store';
 import { formatShortcut } from '@renderer/utils/stringUtils';
-import { Bell, PanelLeft, Plus, RefreshCw } from 'lucide-react';
+import { BarChart3, Bell, PanelLeft, Plus, RefreshCw } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { MoreMenu } from './MoreMenu';
@@ -39,6 +39,9 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
     setSelectedTabIds,
     clearTabSelection,
     openDashboard,
+    // region CAC local session statistics
+    openStatisticsTab,
+    // endregion CAC
     refreshSessionInPlace,
     fetchSessions,
     unreadCount,
@@ -64,6 +67,9 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
       setSelectedTabIds: s.setSelectedTabIds,
       clearTabSelection: s.clearTabSelection,
       openDashboard: s.openDashboard,
+      // region CAC local session statistics
+      openStatisticsTab: s.openStatisticsTab,
+      // endregion CAC
       refreshSessionInPlace: s.refreshSessionInPlace,
       fetchSessions: s.fetchSessions,
       unreadCount: s.unreadCount,
@@ -100,6 +106,9 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
   const [refreshHover, setRefreshHover] = useState(false);
   const [newTabHover, setNewTabHover] = useState(false);
   const [notificationsHover, setNotificationsHover] = useState(false);
+  // region CAC local session statistics
+  const [statsHover, setStatsHover] = useState(false);
+  // endregion CAC
 
   // Context menu state
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(
@@ -380,6 +389,22 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
         >
           <Plus className="size-4" />
         </button>
+
+        {/* region CAC local session statistics */}
+        <button
+          onClick={openStatisticsTab}
+          onMouseEnter={() => setStatsHover(true)}
+          onMouseLeave={() => setStatsHover(false)}
+          className="rounded-md p-2 transition-colors"
+          style={{
+            color: statsHover ? 'var(--color-text)' : 'var(--color-text-muted)',
+            backgroundColor: statsHover ? 'var(--color-surface-raised)' : 'transparent',
+          }}
+          title="Open statistics"
+        >
+          <BarChart3 className="size-4" />
+        </button>
+        {/* endregion CAC */}
 
         {/* Notifications bell icon */}
         <button

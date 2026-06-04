@@ -9,6 +9,9 @@ import { DashboardView } from '../dashboard/DashboardView';
 import { MemoryView } from '../memory/MemoryView';
 import { NotificationsView } from '../notifications/NotificationsView';
 import { SettingsView } from '../settings/SettingsView';
+// region CAC local session statistics
+import { StatisticsView } from '../stats/StatisticsView-cac';
+// endregion CAC
 
 import { SessionTabContent } from './SessionTabContent';
 
@@ -43,6 +46,9 @@ export const PaneContent = ({ pane }: PaneContentProps): React.JSX.Element => {
             {tab.type === 'dashboard' && <DashboardView />}
             {tab.type === 'notifications' && <NotificationsView />}
             {tab.type === 'settings' && <SettingsView />}
+            {/* region CAC local session statistics */}
+            {tab.type === 'statistics' && <StatisticsView />}
+            {/* endregion CAC */}
             {tab.type === 'memory' && tab.projectId && <MemoryView projectId={tab.projectId} />}
             {tab.type === 'session' && (
               <TabUIProvider tabId={tab.id}>

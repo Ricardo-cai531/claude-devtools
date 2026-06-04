@@ -13,6 +13,9 @@ import { createProjectSlice } from '../../../src/renderer/store/slices/projectSl
 import { createRepositorySlice } from '../../../src/renderer/store/slices/repositorySlice';
 import { createSessionDetailSlice } from '../../../src/renderer/store/slices/sessionDetailSlice';
 import { createSessionSlice } from '../../../src/renderer/store/slices/sessionSlice';
+// region CAC local session statistics
+import { createStatsSlice } from '../../../src/renderer/store/slices/statsSlice-cac';
+// endregion CAC
 import { createSubagentSlice } from '../../../src/renderer/store/slices/subagentSlice';
 import { createTabSlice } from '../../../src/renderer/store/slices/tabSlice';
 import { createTabUISlice } from '../../../src/renderer/store/slices/tabUISlice';
@@ -29,6 +32,9 @@ export function createTestStore() {
     ...createProjectSlice(...args),
     ...createRepositorySlice(...args),
     ...createSessionSlice(...args),
+    // region CAC local session statistics
+    ...createStatsSlice(...args),
+    // endregion CAC
     ...createSessionDetailSlice(...args),
     ...createSubagentSlice(...args),
     ...createConversationSlice(...args),

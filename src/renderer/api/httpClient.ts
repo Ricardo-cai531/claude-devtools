@@ -36,6 +36,10 @@ import type {
   SessionAPI,
   SessionDetail,
   SessionMetrics,
+  // region CAC local session statistics
+  SessionStatsFilters,
+  SessionStatsResponse,
+  // endregion CAC
   SessionsByIdsOptions,
   SessionsPaginationOptions,
   SshAPI,
@@ -195,6 +199,18 @@ export class HttpAPIClient implements ElectronAPI {
 
   // region CAC provider-aware HTTP cliType passthrough
   clearProviderCaches = (): Promise<void> => this.post<void>('/api/clear-provider-caches');
+
+  getSessionStats = (filters: Partial<SessionStatsFilters>): Promise<SessionStatsResponse | null> => {
+    const params = new URLSearchParams();
+    if (filters.cliType) params.set('cliType', filters.cliType);
+    if (filters.timeRange?.preset) params.set('preset', filters.timeRange.preset);
+    if (filters.timeRange?.start) params.set('start', filters.timeRange.start);
+    if (filters.timeRange?.end) params.set('end', filters.timeRange.end);
+    if (filters.projectIds?.length) params.set('projectIds', filters.projectIds.join(','));
+    if (filters.models?.length) params.set('models', filters.models.join(','));
+    if (filters.tools?.length) params.set('tools', filters.tools.join(','));
+    return this.get<SessionStatsResponse | null>(`/api/stats/session-summary?${params}`);
+  };
 
   /** Append cliType query param if provided and not claude-code */
   private withCliType(basePath: string, cliType?: string): string {

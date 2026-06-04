@@ -15,6 +15,9 @@ import type { ProjectSlice } from './slices/projectSlice';
 import type { RepositorySlice } from './slices/repositorySlice';
 import type { SessionDetailSlice } from './slices/sessionDetailSlice';
 import type { SessionSlice } from './slices/sessionSlice';
+// region CAC local session statistics
+import type { StatsSlice } from './slices/statsSlice-cac';
+// endregion CAC
 import type { SubagentSlice } from './slices/subagentSlice';
 import type { TabSlice } from './slices/tabSlice';
 import type { TabUISlice } from './slices/tabUISlice';
@@ -82,6 +85,9 @@ export type AppState = CliSlice &
   ProjectSlice &
   RepositorySlice &
   SessionSlice &
+  // region CAC local session statistics
+  StatsSlice &
+  // endregion CAC
   SessionDetailSlice &
   SubagentSlice &
   ConversationSlice &

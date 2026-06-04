@@ -37,6 +37,9 @@ import {
   registerSessionHandlers,
   removeSessionHandlers,
 } from './sessions';
+// region CAC local session statistics
+import { initializeStatsHandlers, registerStatsHandlers, removeStatsHandlers } from './stats-cac';
+// endregion CAC
 import { initializeSshHandlers, registerSshHandlers, removeSshHandlers } from './ssh';
 import {
   initializeSubagentHandlers,
@@ -82,6 +85,9 @@ export function initializeIpcHandlers(
   initializeProjectHandlers(registry);
   initializeSessionHandlers(registry);
   initializeSearchHandlers(registry);
+  // region CAC local session statistics
+  initializeStatsHandlers(registry);
+  // endregion CAC
   initializeSubagentHandlers(registry);
   initializeUpdaterHandlers(updater);
   initializeSshHandlers(sshManager, registry, contextCallbacks.rewire);
@@ -98,6 +104,9 @@ export function initializeIpcHandlers(
   registerProjectHandlers(ipcMain);
   registerSessionHandlers(ipcMain);
   registerSearchHandlers(ipcMain);
+  // region CAC local session statistics
+  registerStatsHandlers(ipcMain);
+  // endregion CAC
   registerSubagentHandlers(ipcMain);
   registerValidationHandlers(ipcMain);
   registerUtilityHandlers(ipcMain);
@@ -120,6 +129,9 @@ export function removeIpcHandlers(): void {
   removeProjectHandlers(ipcMain);
   removeSessionHandlers(ipcMain);
   removeSearchHandlers(ipcMain);
+  // region CAC local session statistics
+  removeStatsHandlers(ipcMain);
+  // endregion CAC
   removeSubagentHandlers(ipcMain);
   removeValidationHandlers(ipcMain);
   removeUtilityHandlers(ipcMain);

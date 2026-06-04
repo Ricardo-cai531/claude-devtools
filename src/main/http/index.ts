@@ -14,6 +14,9 @@ import { registerNotificationRoutes } from './notifications';
 import { registerProjectRoutes } from './projects';
 import { registerSearchRoutes } from './search';
 import { registerSessionRoutes } from './sessions';
+// region CAC local session statistics
+import { registerStatsRoutes } from './stats-cac';
+// endregion CAC
 import { registerSshRoutes } from './ssh';
 import { registerSubagentRoutes } from './subagents';
 import { registerUpdaterRoutes } from './updater';
@@ -26,6 +29,9 @@ import type {
   MemoryReader,
   ProjectScanner,
   SessionParser,
+  // region CAC local session statistics
+  SessionStatsService,
+  // endregion CAC
   SubagentResolver,
   UpdaterService,
 } from '../services';
@@ -37,6 +43,9 @@ const logger = createLogger('HTTP:routes');
 export interface HttpServices {
   projectScanner: ProjectScanner;
   sessionParser: SessionParser;
+  // region CAC local session statistics
+  sessionStatsService: SessionStatsService;
+  // endregion CAC
   subagentResolver: SubagentResolver;
   chunkBuilder: ChunkBuilder;
   dataCache: DataCache;
@@ -52,6 +61,9 @@ export function registerHttpRoutes(
 ): void {
   registerProjectRoutes(app, services);
   registerSessionRoutes(app, services);
+  // region CAC local session statistics
+  registerStatsRoutes(app, services);
+  // endregion CAC
   registerSearchRoutes(app, services);
   registerSubagentRoutes(app, services);
   registerNotificationRoutes(app);

@@ -157,6 +157,9 @@ async function start(): Promise<void> {
   const services: HttpServices = {
     projectScanner: localContext.projectScanner,
     sessionParser: localContext.sessionParser,
+    // region CAC local session statistics
+    sessionStatsService: localContext.sessionStatsService,
+    // endregion CAC
     subagentResolver: localContext.subagentResolver,
     chunkBuilder: localContext.chunkBuilder,
     dataCache: localContext.dataCache,

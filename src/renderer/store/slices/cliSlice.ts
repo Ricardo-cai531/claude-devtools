@@ -108,6 +108,13 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
       selectedAIGroup: null,
       sessionClaudeMdStats: null,
       sessionContextStats: null,
+      // region CAC local session statistics
+      sessionStats: null,
+      sessionStatsLoading: false,
+      sessionStatsError: null,
+      sessionStatsStale: true,
+      sessionStatsCliType: type,
+      // endregion CAC
       _sessionCache: new Map(),
       paneLayout: {
         panes: [

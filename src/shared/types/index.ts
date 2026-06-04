@@ -18,6 +18,10 @@ export * from './notifications';
 // Re-export CLI provider types
 export * from './cliProvider';
 
+// region CAC local session statistics
+export * from './sessionStats-cac';
+// endregion CAC
+
 // Re-export visualization types (WaterfallData, WaterfallItem)
 export type * from './visualization';
 

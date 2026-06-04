@@ -12,6 +12,9 @@
  */
 
 import { ChunkBuilder } from '@main/services/analysis/ChunkBuilder';
+// region CAC local session statistics
+import { SessionStatsService } from '@main/services/analysis/SessionStatsService-cac';
+// endregion CAC
 import { MemoryReader } from '@main/services/discovery/MemoryReader';
 import { ProjectScanner } from '@main/services/discovery/ProjectScanner';
 import { SubagentResolver } from '@main/services/discovery/SubagentResolver';
@@ -78,6 +81,9 @@ export class ServiceContext {
   readonly sessionParser: SessionParser;
   readonly subagentResolver: SubagentResolver;
   readonly chunkBuilder: ChunkBuilder;
+  // region CAC local session statistics
+  readonly sessionStatsService: SessionStatsService;
+  // endregion CAC
   readonly dataCache: DataCache;
   readonly fileWatcher: FileWatcher;
 
@@ -113,6 +119,14 @@ export class ServiceContext {
 
     // 4. ChunkBuilder - no dependencies
     this.chunkBuilder = new ChunkBuilder();
+
+    // region CAC local session statistics
+    // 4b. SessionStatsService - reuses scanner/parser and owns aggregate stats cache.
+    this.sessionStatsService = new SessionStatsService({
+      projectScanner: this.projectScanner,
+      sessionParser: this.sessionParser,
+    });
+    // endregion CAC
 
     // 5. DataCache - standalone service
     this.dataCache = new DataCache(MAX_CACHE_SESSIONS, CACHE_TTL_MINUTES, !disableCache);

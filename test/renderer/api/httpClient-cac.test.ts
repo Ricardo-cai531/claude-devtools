@@ -60,3 +60,43 @@ describe('withCliType logic', () => {
     });
   });
 });
+
+// region CAC local session statistics
+describe('HttpAPIClient session statistics', () => {
+  beforeEach(() => {
+    class MockEventSource {
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(readonly url: string) {}
+      addEventListener(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal('EventSource', MockEventSource);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue('null'),
+      })
+    );
+  });
+
+  it('passes provider and time range filters to stats endpoint', async () => {
+    const { HttpAPIClient } = await import('../../../src/renderer/api/httpClient');
+    const client = new HttpAPIClient('http://127.0.0.1:3456');
+
+    await client.getSessionStats({
+      cliType: 'codeagent',
+      timeRange: { preset: 'custom', start: '2026-06-01', end: '2026-06-04' },
+      projectIds: ['project-a'],
+      models: ['gpt-5'],
+      tools: ['Bash'],
+    });
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3456/api/stats/session-summary?cliType=codeagent&preset=custom&start=2026-06-01&end=2026-06-04&projectIds=project-a&models=gpt-5&tools=Bash',
+      expect.any(Object)
+    );
+  });
+});
+// endregion CAC

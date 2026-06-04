@@ -76,14 +76,22 @@ export class SessionParser {
     cliType?: CliType
   ): Promise<ParsedSession> {
     const sessionPath = this.projectScanner.getSessionPath(projectId, sessionId, cliType);
-    return this.parseSessionFile(sessionPath);
+    // region CAC provider-aware JSONL parsing
+    return this.parseSessionFile(sessionPath, cliType);
+    // endregion CAC
   }
 
   /**
    * Parse a JSONL file at the given path.
    */
-  async parseSessionFile(filePath: string): Promise<ParsedSession> {
-    const messages = await parseJsonlFile(filePath, this.projectScanner.getFileSystemProvider());
+  async parseSessionFile(filePath: string, cliType?: CliType): Promise<ParsedSession> {
+    // region CAC provider-aware JSONL parsing
+    const messages = await parseJsonlFile(
+      filePath,
+      this.projectScanner.getFileSystemProvider(),
+      cliType
+    );
+    // endregion CAC
     return this.processMessages(messages);
   }
 

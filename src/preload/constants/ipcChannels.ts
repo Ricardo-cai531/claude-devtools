@@ -224,3 +224,8 @@ export const GET_PROVIDERS = 'get-providers';
 /** Clear main-process caches when switching CLI providers */
 export const CLEAR_PROVIDER_CACHES = 'clear-provider-caches';
 // endregion CAC
+
+// region CAC local session statistics
+/** Get aggregate local session statistics */
+export const STATS_GET_SESSION_STATS = 'stats:get-session-stats';
+// endregion CAC
