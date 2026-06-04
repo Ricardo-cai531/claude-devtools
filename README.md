@@ -2,14 +2,18 @@
   <img src="resources/claude.png" alt="Your Claude is coding blind" width="600" />
 </p>
 
-<h1 align="center">claude-devtools</h1>
+<h1 align="center">claude-devtools for CodeAgent</h1>
 
 <p align="center">
-  <strong>Your Claude is coding blind. See everything it did.</strong>
+  English | <a href="README.zh-CN.md">简体中文</a>
 </p>
 
 <p align="center">
-  <sub>The debugging tool for Claude Code. Read session transcripts, inspect tool calls, track token usage — directly from the Claude Code logs on your machine.</sub>
+  <strong>Inspect Claude Code and CodeAgent session logs in one desktop app.</strong>
+</p>
+
+<p align="center">
+  <sub>Based on <a href="https://github.com/matt1398/claude-devtools">matt1398/claude-devtools</a>, with added support for CodeAgent session logs.</sub>
 </p>
 
 
@@ -23,6 +27,9 @@
 </p>
 
 <br />
+
+> [!NOTE]
+> This repository is a CodeAgent-focused modification of [matt1398/claude-devtools](https://github.com/matt1398/claude-devtools). It keeps the original Claude Code log viewer experience and adds provider switching plus CodeAgent session-log discovery/rendering.
 
 <p align="center">
   <a href="https://github.com/matt1398/claude-devtools/releases/latest">
@@ -70,7 +77,13 @@ The only workaround is `--verbose`, which dumps raw JSON, internal system prompt
 
 ## The Solution
 
-**claude-devtools is the debugging tool for Claude Code.** It reads the Claude Code logs and session transcripts already saved to `~/.claude/` on your machine, and reconstructs *everything*.
+**claude-devtools is the debugging tool for Claude Code and CodeAgent.** It reads the session transcripts already saved on your machine and reconstructs *everything*.
+
+This fork adds CodeAgent log support alongside the original Claude Code support:
+
+- **Claude Code sessions** are read from `~/.claude/projects/`
+- **CodeAgent sessions** are read from the CodeAgent provider data directory
+- **Provider switching** keeps project/session state, cache keys, search, and context snapshots isolated by CLI provider
 
 | What the terminal hides | What claude-devtools shows |
 |------------------------|---------------------------|
@@ -111,6 +124,38 @@ brew install --cask claude-devtools
 
 ---
 
+## Usage
+
+### View Claude Code Sessions
+
+1. Start the app with `pnpm dev` during development, or open the packaged app.
+2. Select the Claude Code provider.
+3. The app scans Claude Code session logs from `~/.claude/projects/`.
+4. Open a project or repository group to inspect session messages, tool calls, subagents, context usage, and token metrics.
+
+### View CodeAgent Sessions
+
+1. Start the app.
+2. Switch the provider to **CodeAgent** in the CLI/provider selector.
+3. The app scans CodeAgent session logs from the CodeAgent provider data directory.
+4. Open a CodeAgent project/session to inspect its conversation timeline, tool calls, subagent activity, and context usage.
+
+### Browser / HTTP Mode
+
+The HTTP client and server routes pass `cliType` through query parameters, so browser mode can also load provider-specific data:
+
+```text
+/api/projects?cliType=codeagent
+/api/search?q=keyword&cliType=codeagent
+```
+
+### Notes
+
+- Switching providers clears provider-sensitive caches so Claude Code and CodeAgent sessions do not bleed into each other.
+- CodeAgent-specific local changes in this fork are marked with `CAC` regions and `-cac` filenames where practical to reduce future upstream sync conflicts.
+
+---
+
 ## Key Features
 
 ### [Context Reconstruction](https://claude-dev.tools/docs/token-usage)
@@ -134,6 +179,10 @@ Claude Code stores per-project memory at `~/.claude/projects/<project>/memory/` 
 ### [Team & Subagent Trees](https://claude-dev.tools/docs/subagents)
 
 Isolated execution trees per agent with tool traces, token metrics, duration, and cost. Nested agents render recursively.
+
+### CodeAgent Session Logs
+
+Switch to the CodeAgent provider to browse CodeAgent projects and session transcripts with the same timeline, tool-call inspector, search, subagent, and context views used for Claude Code sessions.
 
 ### [Tool Call Inspector](https://claude-dev.tools/docs/tool-calls)
 
@@ -207,7 +256,7 @@ The standalone server has **zero** outbound network calls. For maximum isolation
 **Prerequisites:** Node.js 20+, pnpm 10+
 
 ```bash
-git clone https://github.com/matt1398/claude-devtools.git
+git clone https://github.com/Ricardo-cai531/claude-devtools.git
 cd claude-devtools
 pnpm install
 pnpm dev
