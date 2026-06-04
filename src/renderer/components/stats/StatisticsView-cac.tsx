@@ -165,9 +165,9 @@ export function StatisticsView(): React.JSX.Element {
   );
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-surface text-text">
-      <div className="shrink-0 border-b border-border px-4 py-3 sm:px-5 lg:px-6">
-        <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+    <div className="flex h-full min-w-0 flex-1 flex-col bg-surface text-text">
+      <div className="shrink-0 border-b border-border">
+        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-3 px-4 py-3 sm:px-5 lg:px-6 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <BarChart3 className="size-4 shrink-0 text-text-secondary" />
@@ -199,7 +199,8 @@ export function StatisticsView(): React.JSX.Element {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto px-4 py-4 sm:px-5 lg:px-6">
+      <div className="flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-7xl min-w-0 px-4 py-4 sm:px-5 lg:px-6">
         <div className="mb-4 flex min-w-0 flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-wrap gap-1 rounded-sm border border-border bg-surface">
             {STATS_RANGE_OPTIONS.map((option) => (
@@ -352,6 +353,7 @@ export function StatisticsView(): React.JSX.Element {
             </section>
           </div>
         )}
+        </div>
       </div>
     </div>
   );

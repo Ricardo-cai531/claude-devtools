@@ -19,6 +19,13 @@ describe('StatisticsView responsive layout', () => {
     expect(content).toContain('[grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]');
   });
 
+  it('centers statistics content like settings and dashboard views', () => {
+    expect(content).toContain('flex h-full min-w-0 flex-1 flex-col');
+    expect(content).toContain('flex-1 overflow-auto');
+    expect(content).toContain('mx-auto flex w-full max-w-7xl');
+    expect(content).toContain('mx-auto w-full max-w-7xl');
+  });
+
   it('keeps the toolbar and custom date inputs wrap-friendly', () => {
     expect(content).toContain('lg:flex-row lg:flex-wrap');
     expect(content).toContain('flex min-w-0 flex-wrap gap-1');
