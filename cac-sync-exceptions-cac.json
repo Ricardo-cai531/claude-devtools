@@ -16,6 +16,10 @@
   ],
   "markerExceptions": [
     {
+      "path": "README.md",
+      "reason": "Project README is documentation; CAC-specific wording is visible prose and cannot use source-code region comments."
+    },
+    {
       "path": "package.json",
       "reason": "JSON manifests cannot contain source-code region comments."
     },

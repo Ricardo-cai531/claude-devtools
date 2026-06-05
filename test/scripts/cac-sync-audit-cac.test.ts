@@ -90,6 +90,18 @@ describe('cac sync audit', () => {
     ]);
   });
 
+  it('does not require file-wide CAC regions in -cac files', () => {
+    const addedLines = parseAddedLinesByFileCAC(
+      [
+        'diff --git a/src/main/http/webSupport-cac.ts b/src/main/http/webSupport-cac.ts',
+        '+++ b/src/main/http/webSupport-cac.ts',
+        '+export function registerWebSupportRoutes() {}',
+      ].join('\n'),
+    );
+
+    expect(findMarkerFindingsCAC(addedLines, emptyConfigCAC)).toEqual([]);
+  });
+
   it('accepts added upstream-file lines with explicit CAC markers', () => {
     const addedLines = parseAddedLinesByFileCAC(
       [

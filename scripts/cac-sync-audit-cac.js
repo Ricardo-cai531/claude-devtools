@@ -170,6 +170,10 @@ export function findMarkerFindingsCAC(addedLinesByFile, config) {
   const findings = [];
 
   for (const [filePath, lines] of addedLinesByFile.entries()) {
+    if (hasCACFileSuffixCAC(filePath)) {
+      continue;
+    }
+
     if (isExceptedCAC(filePath, config.markerExceptions)) {
       continue;
     }
