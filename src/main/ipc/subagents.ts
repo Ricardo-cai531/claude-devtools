@@ -83,7 +83,10 @@ async function handleGetSubagentDetail(
     const { chunkBuilder, sessionParser, subagentResolver, projectScanner, dataCache } =
       registry.getActive();
 
-    const cacheKey = `subagent-${safeProjectId}-${safeSessionId}-${safeSubagentId}`;
+    // region CAC provider-scoped subagent cache
+    const providerCachePrefix = effectiveCliType !== 'claude-code' ? `${effectiveCliType}-` : '';
+    const cacheKey = `subagent-${providerCachePrefix}${safeProjectId}-${safeSessionId}-${safeSubagentId}`;
+    // endregion CAC
 
     // Check cache first
     let subagentDetail = dataCache.getSubagent(cacheKey);

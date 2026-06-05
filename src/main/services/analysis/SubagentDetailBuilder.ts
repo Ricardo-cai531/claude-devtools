@@ -69,14 +69,20 @@ export async function buildSubagentDetail(
     }
 
     // Parse subagent JSONL file
-    const parsedSession = await sessionParser.parseSessionFile(subagentPath);
+    // region CAC provider-scoped subagent detail loading
+    const parsedSession = await sessionParser.parseSessionFile(subagentPath, cliType);
+    // endregion CAC
 
     // Resolve nested subagents within this subagent
+    // region CAC provider-scoped subagent detail loading
     const nestedSubagents = await subagentResolver.resolveSubagents(
       projectId,
       subagentId, // Use subagentId as sessionId for nested resolution
-      parsedSession.taskCalls
+      parsedSession.taskCalls,
+      parsedSession.messages,
+      cliType
     );
+    // endregion CAC
 
     // Build chunks with semantic steps
     const chunks = buildChunksFn(parsedSession.messages, nestedSubagents);

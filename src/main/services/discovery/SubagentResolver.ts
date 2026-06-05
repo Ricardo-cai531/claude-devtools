@@ -50,7 +50,9 @@ export class SubagentResolver {
     cliType?: CliType
   ): Promise<Process[]> {
     // Get subagent files
-    const subagentFiles = await this.projectScanner.listSubagentFiles(projectId, sessionId);
+    // region CAC provider-scoped subagent resolution
+    const subagentFiles = await this.projectScanner.listSubagentFiles(projectId, sessionId, cliType);
+    // endregion CAC
 
     if (subagentFiles.length === 0) {
       return [];

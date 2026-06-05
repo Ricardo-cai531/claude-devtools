@@ -13,7 +13,9 @@
 import { createLogger } from '@shared/utils/logger';
 
 import { coercePageLimit, validateProjectId, validateSessionId } from '../ipc/guards';
-import { DataCache } from '../services';
+// region CAC web session history loading
+import { DataCache } from '../services/infrastructure/DataCache';
+// endregion CAC
 
 // region CAC provider-aware HTTP cliType selection
 import { extractCliType } from './cliTypeHelpers-cac';
@@ -202,18 +204,24 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
         }
 
         // Parse session messages
+        // region CAC provider-aware HTTP cliType selection
         const parsedSession = await services.sessionParser.parseSession(
           safeProjectId,
-          safeSessionId
+          safeSessionId,
+          cliType
         );
+        // endregion CAC
 
         // Resolve subagents
+        // region CAC provider-aware HTTP cliType selection
         const subagents = await services.subagentResolver.resolveSubagents(
           safeProjectId,
           safeSessionId,
           parsedSession.taskCalls,
-          parsedSession.messages
+          parsedSession.messages,
+          cliType
         );
+        // endregion CAC
         session.hasSubagents = subagents.length > 0;
 
         // Build session detail with chunks
@@ -267,7 +275,8 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           safeProjectId,
           safeSessionId,
           parsedSession.taskCalls,
-          parsedSession.messages
+          parsedSession.messages,
+          cliType
         );
 
         const groups = services.chunkBuilder.buildGroups(parsedSession.messages, subagents);
@@ -306,10 +315,13 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           return cached.metrics;
         }
 
+        // region CAC provider-aware HTTP cliType selection
         const parsedSession = await services.sessionParser.parseSession(
           safeProjectId,
-          safeSessionId
+          safeSessionId,
+          cliType
         );
+        // endregion CAC
         return parsedSession.metrics;
       } catch (error) {
         logger.error(
@@ -356,16 +368,22 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           // endregion CAC
           if (!session) return null;
 
+          // region CAC provider-aware HTTP cliType selection
           const parsedSession = await services.sessionParser.parseSession(
             safeProjectId,
-            safeSessionId
+            safeSessionId,
+            cliType
           );
+          // endregion CAC
+          // region CAC provider-aware HTTP cliType selection
           const subagents = await services.subagentResolver.resolveSubagents(
             safeProjectId,
             safeSessionId,
             parsedSession.taskCalls,
-            parsedSession.messages
+            parsedSession.messages,
+            cliType
           );
+          // endregion CAC
 
           detail = services.chunkBuilder.buildSessionDetail(
             session,

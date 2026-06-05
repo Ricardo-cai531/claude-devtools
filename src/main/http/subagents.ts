@@ -44,7 +44,10 @@ export function registerSubagentRoutes(app: FastifyInstance, services: HttpServi
         const cliType = extractCliType(request);
         // endregion CAC
 
-        const cacheKey = `subagent-${safeProjectId}-${safeSessionId}-${safeSubagentId}`;
+        // region CAC provider-aware HTTP cliType selection
+        const providerCachePrefix = cliType !== 'claude-code' ? `${cliType}-` : '';
+        const cacheKey = `subagent-${providerCachePrefix}${safeProjectId}-${safeSessionId}-${safeSubagentId}`;
+        // endregion CAC
 
         // Check cache first
         let subagentDetail = services.dataCache.getSubagent(cacheKey);
