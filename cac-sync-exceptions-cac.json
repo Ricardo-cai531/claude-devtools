@@ -24,6 +24,18 @@
       "reason": "JSON manifests cannot contain source-code region comments."
     },
     {
+      "path": ".github/FUNDING.yml",
+      "reason": "Repository metadata file; YAML funding ownership is the audited change."
+    },
+    {
+      "path": ".gitignore",
+      "reason": "Repository metadata file; removing stale upstream local-output ignores cannot use source-code region comments."
+    },
+    {
+      "path": "CHANGELOG.md",
+      "reason": "Project changelog is documentation; upstream attribution is visible prose and cannot use source-code region comments."
+    },
+    {
       "path": "openspec/**",
       "reason": "OpenSpec artifacts describe behavior and are not upstream source files."
     }

@@ -19,10 +19,12 @@ describe('GitIdentityResolver - Upwards Search', () => {
     fs.mkdirSync(path.join(mainRepoDir, '.git', 'worktrees'));
     fs.mkdirSync(path.join(mainRepoDir, '.git', 'worktrees', 'my-worktree'));
 
+    // region CAC fork-owned fixture remote
     fs.writeFileSync(
       path.join(mainRepoDir, '.git', 'config'),
-      '[remote "origin"]\n\turl = git@github.com:matt1398/claude-devtools.git\n'
+      '[remote "origin"]\n\turl = git@github.com:Ricardo-cai531/claude-devtools.git\n'
     );
+    // endregion CAC
 
     fs.mkdirSync(worktreeDir);
     fs.writeFileSync(
@@ -43,7 +45,9 @@ describe('GitIdentityResolver - Upwards Search', () => {
     const identity = await gitIdentityResolver.resolveIdentity(path.join(mainRepoDir, 'src'));
     expect(identity).toBeDefined();
     expect(identity?.mainGitDir).toBe(await fs.promises.realpath(path.join(mainRepoDir, '.git')));
-    expect(identity?.remoteUrl).toBe('git@github.com:matt1398/claude-devtools.git');
+    // region CAC fork-owned fixture remote
+    expect(identity?.remoteUrl).toBe('git@github.com:Ricardo-cai531/claude-devtools.git');
+    // endregion CAC
     expect(await gitIdentityResolver.isWorktree(path.join(mainRepoDir, 'src'))).toBe(false);
   });
 
@@ -51,7 +55,9 @@ describe('GitIdentityResolver - Upwards Search', () => {
     const identity = await gitIdentityResolver.resolveIdentity(path.join(worktreeDir, 'src'));
     expect(identity).toBeDefined();
     expect(identity?.mainGitDir).toBe(await fs.promises.realpath(path.join(mainRepoDir, '.git')));
-    expect(identity?.remoteUrl).toBe('git@github.com:matt1398/claude-devtools.git');
+    // region CAC fork-owned fixture remote
+    expect(identity?.remoteUrl).toBe('git@github.com:Ricardo-cai531/claude-devtools.git');
+    // endregion CAC
     expect(await gitIdentityResolver.isWorktree(path.join(worktreeDir, 'src'))).toBe(true);
   });
 });

@@ -19,10 +19,12 @@ describe('GitIdentityResolver', () => {
     fs.mkdirSync(path.join(mainRepoDir, '.git', 'worktrees'));
     fs.mkdirSync(path.join(mainRepoDir, '.git', 'worktrees', 'my-worktree'));
 
+    // region CAC fork-owned fixture remote
     fs.writeFileSync(
       path.join(mainRepoDir, '.git', 'config'),
-      '[remote "origin"]\n\turl = git@github.com:matt1398/claude-devtools.git\n'
+      '[remote "origin"]\n\turl = git@github.com:Ricardo-cai531/claude-devtools.git\n'
     );
+    // endregion CAC
 
     fs.mkdirSync(worktreeDir);
     fs.writeFileSync(

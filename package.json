@@ -2,19 +2,19 @@
   "name": "claude-devtools",
   "type": "module",
   "version": "0.1.0",
-  "description": "Desktop app that visualizes Claude Code session execution — explore conversations, track context usage, and analyze tool calls",
+  "description": "Desktop app that visualizes Claude Code and CodeAgent session logs - explore conversations, track context usage, and analyze tool calls",
   "license": "MIT",
   "author": {
     "name": "claude-devtools contributors",
-    "email": "matt1398@users.noreply.github.com"
+    "email": "Ricardo-cai531@users.noreply.github.com"
   },
-  "homepage": "https://github.com/matt1398/claude-devtools",
+  "homepage": "https://github.com/Ricardo-cai531/claude-devtools",
   "repository": {
     "type": "git",
-    "url": "https://github.com/matt1398/claude-devtools.git"
+    "url": "https://github.com/Ricardo-cai531/claude-devtools.git"
   },
   "bugs": {
-    "url": "https://github.com/matt1398/claude-devtools/issues"
+    "url": "https://github.com/Ricardo-cai531/claude-devtools/issues"
   },
   "main": "dist-electron/main/index.cjs",
   "scripts": {
@@ -179,6 +179,8 @@
     "publish": [
       {
         "provider": "github",
+        "owner": "Ricardo-cai531",
+        "repo": "claude-devtools",
         "releaseType": "draft"
       }
     ]
