@@ -374,6 +374,9 @@ async function startHttpServer(
     const activeContext = contextRegistry.getActive();
     const port = await httpServer.start(
       {
+        // region CAC web access HTTP API parity
+        contextRegistry,
+        // endregion CAC
         projectScanner: activeContext.projectScanner,
         sessionParser: activeContext.sessionParser,
         // region CAC local session statistics
@@ -387,6 +390,9 @@ async function startHttpServer(
         sshConnectionManager,
       },
       modeSwitchHandler,
+      // region CAC web access HTTP API parity
+      rewireContextEvents,
+      // endregion CAC
       config.httpServer?.port ?? 3456
     );
     logger.info(`HTTP sidecar server running on port ${port}`);

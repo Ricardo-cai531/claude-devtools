@@ -23,6 +23,10 @@
 
 import { getErrorMessage } from '@shared/utils/errorHandling';
 import { createLogger } from '@shared/utils/logger';
+// region CAC web folder configuration
+import * as fs from 'fs';
+import * as path from 'path';
+// endregion CAC
 
 import { validateConfigUpdatePayload } from '../ipc/configValidation';
 import { validateTriggerId } from '../ipc/guards';
@@ -34,11 +38,21 @@ import {
   type TriggerMode,
   type TriggerTokenType,
 } from '../services';
+// region CAC web folder configuration
+import { getAutoDetectedCodeAgentBasePath } from '../services/providers/CodeAgentProvider';
+import { getAutoDetectedClaudeBasePath, getClaudeBasePath } from '../utils/pathDecoder';
+// endregion CAC
 
 import type { TriggerColor } from '@shared/constants/triggerColors';
+// region CAC web folder configuration
+import type { ClaudeRootFolderSelection, ClaudeRootInfo } from '@shared/types/api';
+// endregion CAC
 import type { FastifyInstance } from 'fastify';
 
 const logger = createLogger('HTTP:config');
+// region CAC web folder configuration
+const configManager = ConfigManager.getInstance();
+// endregion CAC
 
 interface ConfigResult<T = void> {
   success: boolean;
@@ -46,9 +60,57 @@ interface ConfigResult<T = void> {
   error?: string;
 }
 
-export function registerConfigRoutes(app: FastifyInstance): void {
-  const configManager = ConfigManager.getInstance();
+// region CAC web folder configuration
+function normalizePathInput(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  const normalized = path.normalize(trimmed);
+  if (!path.isAbsolute(normalized)) return null;
+  return path.resolve(normalized);
+}
 
+function inspectClaudeRootPath(input: unknown): ConfigResult<ClaudeRootFolderSelection> {
+  const selectedPath = normalizePathInput(input);
+  if (!selectedPath) {
+    return { success: false, error: 'Path must be an absolute directory path' };
+  }
+
+  if (!fs.existsSync(selectedPath)) {
+    return { success: false, error: 'Path does not exist' };
+  }
+
+  const stats = fs.statSync(selectedPath);
+  if (!stats.isDirectory()) {
+    return { success: false, error: 'Path is not a directory' };
+  }
+
+  return {
+    success: true,
+    data: {
+      path: selectedPath,
+      isClaudeDirName: path.basename(selectedPath) === '.claude',
+      hasProjectsDir:
+        fs.existsSync(path.join(selectedPath, 'projects')) &&
+        fs.statSync(path.join(selectedPath, 'projects')).isDirectory(),
+    },
+  };
+}
+
+function getClaudeRootInfo(): ClaudeRootInfo {
+  const config = configManager.getConfig();
+  return {
+    defaultPath: getAutoDetectedClaudeBasePath(),
+    resolvedPath: getClaudeBasePath(),
+    customPath: config.general.claudeRootPath,
+    codeAgentDefaultPath: getAutoDetectedCodeAgentBasePath(),
+    codeAgentResolvedPath: getClaudeBasePath('codeagent'),
+    codeAgentCustomPath: config.general.codeAgentRootPath,
+  };
+}
+// endregion CAC
+
+export function registerConfigRoutes(app: FastifyInstance): void {
   // Get full config
   app.get('/api/config', async () => {
     try {
@@ -470,13 +532,59 @@ export function registerConfigRoutes(app: FastifyInstance): void {
     }
   );
 
-  // Select folders - no-op in browser mode
-  app.post('/api/config/select-folders', async (): Promise<ConfigResult<string[]>> => {
-    return { success: true, data: [] };
+  // region CAC web folder configuration
+  app.get('/api/config/claude-root-info', async (): Promise<ConfigResult<ClaudeRootInfo>> => {
+    try {
+      return { success: true, data: getClaudeRootInfo() };
+    } catch (error) {
+      logger.error('Error in GET /api/config/claude-root-info:', error);
+      return { success: false, error: getErrorMessage(error) };
+    }
   });
 
-  // Open in editor - no-op in browser mode
+  app.post<{ Body: { path?: string } }>(
+    '/api/config/validate-claude-root',
+    async (request): Promise<ConfigResult<ClaudeRootFolderSelection>> => {
+      try {
+        return inspectClaudeRootPath(request.body?.path);
+      } catch (error) {
+        logger.error('Error in POST /api/config/validate-claude-root:', error);
+        return { success: false, error: getErrorMessage(error) };
+      }
+    }
+  );
+
+  app.post<{ Body?: { path?: string } }>(
+    '/api/config/select-claude-root-folder',
+    async (request): Promise<ConfigResult<ClaudeRootFolderSelection | null>> => {
+      if (!request.body?.path) {
+        return { success: false, error: 'Browser mode requires a path value' };
+      }
+      return inspectClaudeRootPath(request.body.path);
+    }
+  );
+
+  app.post<{ Body?: { path?: string } }>(
+    '/api/config/select-folders',
+    async (request): Promise<ConfigResult<string[]>> => {
+      const selectedPath = normalizePathInput(request.body?.path);
+      if (!selectedPath) {
+        return { success: false, error: 'Browser mode requires an absolute path value' };
+      }
+      if (!fs.existsSync(selectedPath) || !fs.statSync(selectedPath).isDirectory()) {
+        return { success: false, error: 'Path does not exist or is not a directory' };
+      }
+      return { success: true, data: [selectedPath] };
+    }
+  );
+
+  app.get('/api/config/wsl-claude-roots', async (): Promise<ConfigResult<[]>> => {
+    return { success: true, data: [] };
+  });
+  // endregion CAC
+
+  // Open in editor - unsupported in browser mode
   app.post('/api/config/open-in-editor', async (): Promise<ConfigResult> => {
-    return { success: true };
+    return { success: false, error: 'Opening the config file is not available in browser mode' };
   });
 }

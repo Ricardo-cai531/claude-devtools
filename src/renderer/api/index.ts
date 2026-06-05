@@ -25,10 +25,29 @@ import type { ElectronAPI } from '@shared/types/api';
  */
 function getHttpBaseUrl(): string {
   const params = new URLSearchParams(window.location.search);
+  // region CAC web runtime UI initialization
+  const explicitBaseUrl = params.get('apiBaseUrl');
+  if (explicitBaseUrl) {
+    return explicitBaseUrl.replace(/\/$/, '');
+  }
+  const explicitApiPort = params.get('apiPort');
+  if (explicitApiPort) {
+    return `http://127.0.0.1:${parseInt(explicitApiPort, 10)}`;
+  }
+  // endregion CAC
   const explicitPort = params.get('port');
   if (explicitPort) {
     return `http://127.0.0.1:${parseInt(explicitPort, 10)}`;
   }
+  // region CAC web runtime UI initialization
+  // When users open the Vite renderer dev server directly, `/api/*` is served by
+  // Vite's SPA fallback and returns index.html. The local HTTP API defaults to
+  // 3456, so use that as the browser-mode API origin in dev-server ports.
+  const devRendererPorts = new Set(['5173', '5174', '5175']);
+  if (devRendererPorts.has(window.location.port)) {
+    return 'http://127.0.0.1:3456';
+  }
+  // endregion CAC
   return window.location.origin;
 }
 

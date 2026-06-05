@@ -5,6 +5,10 @@
 import { DEFAULT_CLI_TYPE, type CliType } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
+// region CAC web access HTTP API parity
+import { api } from '@renderer/api';
+// endregion CAC
+
 import type { AppState } from '../types';
 import type { ProviderInfo } from '@shared/types';
 import type { StateCreator } from 'zustand';
@@ -44,7 +48,9 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
   fetchProviders: async () => {
     set({ providersLoading: true, providersError: null });
     try {
-      const providers = await window.electronAPI.getProviders();
+      // region CAC web access HTTP API parity
+      const providers = await api.getProviders();
+      // endregion CAC
       set({ availableProviders: providers, providersLoading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch providers';
@@ -132,7 +138,9 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
 
     // Clear main-process caches for the new provider
     // This ensures stale DataCache entries and searchProjectCache are not reused
-    void window.electronAPI.clearProviderCaches();
+    // region CAC web access HTTP API parity
+    void api.clearProviderCaches();
+    // endregion CAC
     // endregion CAC
 
     // Fetch projects for the new provider

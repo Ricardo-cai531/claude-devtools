@@ -16,6 +16,9 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
+// region CAC web folder configuration
+import { setCodeAgentBasePathOverride } from '../providers/CodeAgentProvider';
+// endregion CAC
 import { DEFAULT_TRIGGERS, TriggerManager } from './TriggerManager';
 
 import type { TriggerColor } from '@shared/constants/triggerColors';
@@ -181,6 +184,9 @@ export interface GeneralConfig {
   theme: 'dark' | 'light' | 'system';
   defaultTab: 'dashboard' | 'last-session';
   claudeRootPath: string | null;
+  // region CAC web folder configuration
+  codeAgentRootPath: string | null;
+  // endregion CAC
   autoExpandAIGroups: boolean;
   useNativeTitleBar: boolean;
 }
@@ -250,6 +256,9 @@ const DEFAULT_CONFIG: AppConfig = {
     theme: 'system',
     defaultTab: 'dashboard',
     claudeRootPath: null,
+    // region CAC web folder configuration
+    codeAgentRootPath: null,
+    // endregion CAC
     autoExpandAIGroups: false,
     useNativeTitleBar: false,
   },
@@ -306,6 +315,17 @@ function normalizeConfiguredClaudeRootPath(value: unknown): string | null {
   return resolved.slice(0, end);
 }
 
+// region CAC web folder configuration
+function normalizeConfiguredProviderRootPath(value: unknown): string | null {
+  return normalizeConfiguredClaudeRootPath(value);
+}
+
+function applyProviderRootOverrides(general: GeneralConfig): void {
+  setClaudeBasePathOverride(general.claudeRootPath);
+  setCodeAgentBasePathOverride(general.codeAgentRootPath);
+}
+// endregion CAC
+
 // ===========================================================================
 // ConfigManager Class
 // ===========================================================================
@@ -330,7 +350,9 @@ export class ConfigManager {
    */
   async initialize(): Promise<void> {
     this.config = await this.loadConfig();
-    setClaudeBasePathOverride(this.config.general.claudeRootPath);
+    // region CAC web folder configuration
+    applyProviderRootOverrides(this.config.general);
+    // endregion CAC
     this.triggerManager = new TriggerManager(this.config.notifications.triggers, () =>
       this.saveConfig()
     );
@@ -434,6 +456,11 @@ export class ConfigManager {
       ...(loaded.general ?? {}),
     };
     mergedGeneral.claudeRootPath = normalizeConfiguredClaudeRootPath(mergedGeneral.claudeRootPath);
+    // region CAC web folder configuration
+    mergedGeneral.codeAgentRootPath = normalizeConfiguredProviderRootPath(
+      mergedGeneral.codeAgentRootPath
+    );
+    // endregion CAC
 
     // Merge triggers: preserve existing triggers, add missing builtin ones
     const mergedTriggers = TriggerManager.mergeTriggers(loadedTriggers, DEFAULT_TRIGGERS);
@@ -506,7 +533,9 @@ export class ConfigManager {
     };
 
     if (section === 'general') {
-      setClaudeBasePathOverride(this.config.general.claudeRootPath);
+      // region CAC web folder configuration
+      applyProviderRootOverrides(this.config.general);
+      // endregion CAC
     }
 
     this.saveConfig();
@@ -521,15 +550,29 @@ export class ConfigManager {
       return data;
     }
 
-    if (!Object.prototype.hasOwnProperty.call(data, 'claudeRootPath')) {
+    // region CAC web folder configuration
+    if (
+      !Object.prototype.hasOwnProperty.call(data, 'claudeRootPath') &&
+      !Object.prototype.hasOwnProperty.call(data, 'codeAgentRootPath')
+    ) {
       return data;
     }
 
     const generalUpdate = data as Partial<GeneralConfig>;
     return {
       ...generalUpdate,
-      claudeRootPath: normalizeConfiguredClaudeRootPath(generalUpdate.claudeRootPath),
+      ...(Object.prototype.hasOwnProperty.call(generalUpdate, 'claudeRootPath')
+        ? { claudeRootPath: normalizeConfiguredClaudeRootPath(generalUpdate.claudeRootPath) }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(generalUpdate, 'codeAgentRootPath')
+        ? {
+            codeAgentRootPath: normalizeConfiguredProviderRootPath(
+              generalUpdate.codeAgentRootPath
+            ),
+          }
+        : {}),
     } as unknown as Partial<AppConfig[K]>;
+    // endregion CAC
   }
 
   // ===========================================================================
@@ -942,7 +985,9 @@ export class ConfigManager {
    */
   resetToDefaults(): AppConfig {
     this.config = this.deepClone(DEFAULT_CONFIG);
-    setClaudeBasePathOverride(this.config.general.claudeRootPath);
+    // region CAC web folder configuration
+    applyProviderRootOverrides(this.config.general);
+    // endregion CAC
     this.triggerManager.setTriggers(this.config.notifications.triggers);
     this.saveConfig();
     logger.info('Config reset to defaults');
@@ -956,7 +1001,9 @@ export class ConfigManager {
    */
   async reload(): Promise<AppConfig> {
     this.config = await this.loadConfig();
-    setClaudeBasePathOverride(this.config.general.claudeRootPath);
+    // region CAC web folder configuration
+    applyProviderRootOverrides(this.config.general);
+    // endregion CAC
     this.triggerManager.setTriggers(this.config.notifications.triggers);
     logger.info('Config reloaded from disk');
     return this.getConfig();

@@ -10,11 +10,21 @@ import { DEFAULT_CLI_TYPE } from '@shared/types';
 import type { CliType } from '@shared/types';
 import { useEffect, useState } from 'react';
 
+// region CAC web runtime UI initialization
+const FALLBACK_PROVIDERS = [
+  { id: 'claude-code' as CliType, displayName: 'Claude Code' },
+  { id: 'codeagent' as CliType, displayName: 'CodeAgent' },
+];
+// endregion CAC
+
 export function CliSelector() {
   const {
     selectedCliType,
     availableProviders,
     providersLoading,
+    // region CAC web runtime UI initialization
+    providersError,
+    // endregion CAC
     fetchProviders,
     setSelectedCliType,
   } = useStore();
@@ -25,7 +35,10 @@ export function CliSelector() {
     void fetchProviders();
   }, [fetchProviders]);
 
-  const currentProvider = availableProviders.find((p) => p.id === selectedCliType);
+  // region CAC web runtime UI initialization
+  const providers = availableProviders.length > 0 ? availableProviders : FALLBACK_PROVIDERS;
+  const currentProvider = providers.find((p) => p.id === selectedCliType);
+  // endregion CAC
   const displayName = currentProvider?.displayName ?? 'Claude Code';
 
   const handleSelect = (cliType: CliType) => {
@@ -33,19 +46,27 @@ export function CliSelector() {
     setIsOpen(false);
   };
 
-  if (providersLoading || availableProviders.length <= 1) {
-    // Don't show selector if only one provider is available
-    return null;
-  }
+  // region CAC web runtime UI initialization
+  const selectorContainerClass = 'relative shrink-0';
+  const selectorContainerStyle = { minWidth: '9.5rem' };
+  const selectorButtonClass =
+    'flex w-full items-center justify-between gap-2 rounded-md border border-border bg-surface-raised px-3 py-1.5 text-sm transition-colors hover:bg-surface-overlay';
+  const selectorLabelClass = 'whitespace-nowrap text-text';
+  const providerItemClass =
+    'w-full whitespace-nowrap px-3 py-2 text-left text-sm transition-colors';
+  // endregion CAC
 
   return (
-    <div className="relative">
+    <div className={selectorContainerClass} style={selectorContainerStyle}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-md border border-border bg-surface-raised px-3 py-1.5 text-sm transition-colors hover:bg-surface-overlay"
-        title={`Current provider: ${displayName}`}
+        className={selectorButtonClass}
+        title={providersError ? `Provider loading failed: ${providersError}` : `Current provider: ${displayName}`}
       >
-        <span className="text-text">{displayName}</span>
+        <span className={selectorLabelClass}>{providersLoading ? 'Loading CLI...' : displayName}</span>
+        {providersError && (
+          <span className="size-1.5 rounded-full bg-red-400" aria-label="Provider loading failed" />
+        )}
         <svg
           className={`h-4 w-4 text-text-muted transition-transform ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -63,11 +84,25 @@ export function CliSelector() {
 
           {/* Dropdown */}
           <div className="absolute left-0 top-full z-50 mt-1 w-48 overflow-hidden rounded-md border border-border bg-surface-raised shadow-lg">
-            {availableProviders.map((provider) => (
+            {/* region CAC web runtime UI initialization */}
+            {providersError && (
+              <div className="border-b border-border px-3 py-2">
+                <p className="mb-1 text-xs text-red-400">{providersError}</p>
+                <button
+                  type="button"
+                  onClick={() => void fetchProviders()}
+                  className="text-xs text-text-muted transition-colors hover:text-text"
+                >
+                  Retry loading providers
+                </button>
+              </div>
+            )}
+            {/* endregion CAC */}
+            {providers.map((provider) => (
               <button
                 key={provider.id}
                 onClick={() => handleSelect(provider.id)}
-                className={`w-full px-3 py-2 text-left text-sm transition-colors ${
+                className={`${providerItemClass} ${
                   provider.id === selectedCliType
                     ? 'bg-surface-overlay text-text'
                     : 'text-text-secondary hover:bg-surface-overlay hover:text-text'

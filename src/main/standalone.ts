@@ -16,6 +16,9 @@ import { createLogger } from '@shared/utils/logger';
 import * as path from 'path';
 
 import { HttpServer } from './services/infrastructure/HttpServer';
+// region CAC web access HTTP API parity
+import { initProviders } from './services/providers';
+// endregion CAC
 import {
   getProjectsBasePath,
   getTodosBasePath,
@@ -26,6 +29,9 @@ import {
   LocalFileSystemProvider,
   NotificationManager,
   ServiceContext,
+  // region CAC web access HTTP API parity
+  ServiceContextRegistry,
+  // endregion CAC
 } from './services';
 
 import type { HttpServices } from './http';
@@ -85,6 +91,9 @@ const sshConnectionManagerStub = {
 // =============================================================================
 
 let localContext: ServiceContext;
+// region CAC web access HTTP API parity
+let contextRegistry: ServiceContextRegistry;
+// endregion CAC
 let notificationManager: NotificationManager;
 let httpServer: HttpServer;
 
@@ -94,6 +103,10 @@ let httpServer: HttpServer;
 
 async function start(): Promise<void> {
   logger.info('Starting standalone server...');
+
+  // region CAC web access HTTP API parity
+  initProviders();
+  // endregion CAC
 
   // Load config from disk before anything else uses it.
   // When CLAUDE_ROOT is set (e.g. Docker), config lives there rather than ~/.claude.
@@ -123,6 +136,10 @@ async function start(): Promise<void> {
     todosDir,
   });
   localContext.start();
+  // region CAC web access HTTP API parity
+  contextRegistry = new ServiceContextRegistry();
+  contextRegistry.registerContext(localContext);
+  // endregion CAC
 
   // Initialize notification manager
   notificationManager = NotificationManager.getInstance();
@@ -155,6 +172,9 @@ async function start(): Promise<void> {
 
   // Build services for HTTP routes
   const services: HttpServices = {
+    // region CAC web access HTTP API parity
+    contextRegistry,
+    // endregion CAC
     projectScanner: localContext.projectScanner,
     sessionParser: localContext.sessionParser,
     // region CAC local session statistics
@@ -172,7 +192,9 @@ async function start(): Promise<void> {
   const modeSwitchHandler = async (): Promise<void> => {};
 
   // Start the server
-  const port = await httpServer.start(services, modeSwitchHandler, PORT, HOST);
+  // region CAC web access HTTP API parity
+  const port = await httpServer.start(services, modeSwitchHandler, () => {}, PORT, HOST);
+  // endregion CAC
   logger.info(`Standalone server running at http://${HOST}:${port}`);
   logger.info('Open in your browser to view Claude Code sessions');
 }
@@ -184,9 +206,13 @@ async function shutdown(): Promise<void> {
     await httpServer.stop();
   }
 
-  if (localContext) {
+  // region CAC web access HTTP API parity
+  if (contextRegistry) {
+    contextRegistry.dispose();
+  } else if (localContext) {
     localContext.dispose();
   }
+  // endregion CAC
 
   logger.info('Shutdown complete');
   process.exit(0);

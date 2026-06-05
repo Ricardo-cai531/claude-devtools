@@ -100,3 +100,54 @@ describe('HttpAPIClient session statistics', () => {
   });
 });
 // endregion CAC
+
+// region CAC web access HTTP API parity
+describe('HttpAPIClient web support endpoints', () => {
+  beforeEach(() => {
+    class MockEventSource {
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(readonly url: string) {}
+      addEventListener(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal('EventSource', MockEventSource);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue('[]'),
+      })
+    );
+  });
+
+  it('requests providers from the browser HTTP endpoint', async () => {
+    const { HttpAPIClient } = await import('../../../src/renderer/api/httpClient');
+    const client = new HttpAPIClient('http://127.0.0.1:3456');
+
+    await client.getProviders();
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3456/api/providers',
+      expect.any(Object)
+    );
+  });
+
+  it('requests active context from the browser HTTP endpoint', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      text: vi.fn().mockResolvedValue('{"contextId":"local"}'),
+    } as unknown as Response);
+
+    const { HttpAPIClient } = await import('../../../src/renderer/api/httpClient');
+    const client = new HttpAPIClient('http://127.0.0.1:3456');
+
+    await client.context.getActive();
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3456/api/contexts/active',
+      expect.any(Object)
+    );
+  });
+});
+// endregion CAC

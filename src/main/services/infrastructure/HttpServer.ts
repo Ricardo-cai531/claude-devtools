@@ -16,6 +16,10 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
+// region CAC web access HTTP API parity
+import type { ServiceContext } from './ServiceContext';
+// endregion CAC
+
 const logger = createLogger('Service:HttpServer');
 
 /**
@@ -57,6 +61,9 @@ export class HttpServer {
   async start(
     services: HttpServices,
     sshModeSwitchCallback: (mode: 'local' | 'ssh') => Promise<void>,
+    // region CAC web access HTTP API parity
+    contextRewireCallback: (context: ServiceContext) => void = () => {},
+    // endregion CAC
     preferredPort: number = 3456,
     host: string = '127.0.0.1'
   ): Promise<number> {
@@ -107,7 +114,9 @@ export class HttpServer {
       });
 
       // Register all API routes BEFORE the not-found handler
-      registerHttpRoutes(this.app, services, sshModeSwitchCallback);
+      // region CAC web access HTTP API parity
+      registerHttpRoutes(this.app, services, sshModeSwitchCallback, contextRewireCallback);
+      // endregion CAC
 
       // SPA fallback: serve index.html for all non-API routes
       this.app.setNotFoundHandler(async (request, reply) => {
@@ -118,7 +127,9 @@ export class HttpServer {
       });
     } else {
       logger.warn('Renderer output directory not found (run `pnpm build` first), serving API only');
-      registerHttpRoutes(this.app, services, sshModeSwitchCallback);
+      // region CAC web access HTTP API parity
+      registerHttpRoutes(this.app, services, sshModeSwitchCallback, contextRewireCallback);
+      // endregion CAC
     }
 
     // Try ports starting from preferredPort

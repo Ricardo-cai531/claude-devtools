@@ -261,15 +261,27 @@ const ProjectsGrid = ({
   searchQuery,
   maxProjects = 12,
 }: Readonly<ProjectsGridProps>): React.JSX.Element => {
-  const { repositoryGroups, repositoryGroupsLoading, fetchRepositoryGroups, selectRepository } =
-    useStore(
-      useShallow((s) => ({
-        repositoryGroups: s.repositoryGroups,
-        repositoryGroupsLoading: s.repositoryGroupsLoading,
-        fetchRepositoryGroups: s.fetchRepositoryGroups,
-        selectRepository: s.selectRepository,
-      }))
-    );
+  const {
+    repositoryGroups,
+    repositoryGroupsLoading,
+    repositoryGroupsError,
+    fetchRepositoryGroups,
+    selectRepository,
+    selectedCliType,
+    openSettingsTab,
+  } = useStore(
+    useShallow((s) => ({
+      repositoryGroups: s.repositoryGroups,
+      repositoryGroupsLoading: s.repositoryGroupsLoading,
+      // region CAC web runtime UI initialization
+      repositoryGroupsError: s.repositoryGroupsError,
+      selectedCliType: s.selectedCliType,
+      openSettingsTab: s.openSettingsTab,
+      // endregion CAC
+      fetchRepositoryGroups: s.fetchRepositoryGroups,
+      selectRepository: s.selectRepository,
+    }))
+  );
 
   useEffect(() => {
     if (repositoryGroups.length === 0) {
@@ -362,14 +374,59 @@ const ProjectsGrid = ({
     );
   }
 
-  if (repositoryGroups.length === 0) {
+  // region CAC web runtime UI initialization
+  if (repositoryGroupsError) {
+    const providerName = selectedCliType === 'codeagent' ? 'CodeAgent' : 'Claude Code';
     return (
       <div className="flex flex-col items-center justify-center rounded-sm border border-dashed border-border px-8 py-16">
         <div className="mb-4 flex size-12 items-center justify-center rounded-sm border border-border bg-surface-raised">
           <FolderGit2 className="size-6 text-text-muted" />
         </div>
-        <p className="mb-1 text-sm text-text-secondary">No projects found</p>
-        <p className="font-mono text-xs text-text-muted">~/.claude/projects/</p>
+        <p className="mb-1 text-sm text-text-secondary">Could not load {providerName} projects</p>
+        <p className="mb-4 max-w-md text-center text-xs text-text-muted">
+          {repositoryGroupsError}
+        </p>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void fetchRepositoryGroups()}
+            className="rounded-md border border-border bg-surface-raised px-3 py-1.5 text-xs text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => openSettingsTab('general')}
+            className="rounded-md border border-border bg-surface-raised px-3 py-1.5 text-xs text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text"
+          >
+            Configure root
+          </button>
+        </div>
+      </div>
+    );
+  }
+  // endregion CAC
+
+  if (repositoryGroups.length === 0) {
+    // region CAC web runtime UI initialization
+    const providerName = selectedCliType === 'codeagent' ? 'CodeAgent' : 'Claude Code';
+    const defaultPath = selectedCliType === 'codeagent' ? '~/.cac/projects/' : '~/.claude/projects/';
+    // endregion CAC
+    return (
+      <div className="flex flex-col items-center justify-center rounded-sm border border-dashed border-border px-8 py-16">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-sm border border-border bg-surface-raised">
+          <FolderGit2 className="size-6 text-text-muted" />
+        </div>
+        <p className="mb-1 text-sm text-text-secondary">No {providerName} projects found</p>
+        <p className="mb-4 font-mono text-xs text-text-muted">{defaultPath}</p>
+        <button
+          type="button"
+          onClick={() => openSettingsTab('general')}
+          className="flex items-center gap-1.5 rounded-md border border-border bg-surface-raised px-3 py-1.5 text-xs text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text"
+        >
+          <Settings className="size-3" />
+          Configure {providerName} root
+        </button>
       </div>
     );
   }

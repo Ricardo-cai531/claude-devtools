@@ -46,6 +46,9 @@ export const GeneralSection = ({
 
   // Claude Root state
   const connectionMode = useStore((s) => s.connectionMode);
+  // region CAC web folder configuration
+  const selectedCliType = useStore((s) => s.selectedCliType);
+  // endregion CAC
   const fetchProjects = useStore((s) => s.fetchProjects);
   const fetchRepositoryGroups = useStore((s) => s.fetchRepositoryGroups);
 
@@ -55,6 +58,10 @@ export const GeneralSection = ({
   const [findingWslRoots, setFindingWslRoots] = useState(false);
   const [wslCandidates, setWslCandidates] = useState<WslClaudeRootCandidate[]>([]);
   const [showWslModal, setShowWslModal] = useState(false);
+  // region CAC web folder configuration
+  const isCodeAgentRoot = selectedCliType === 'codeagent';
+  const [webRootPath, setWebRootPath] = useState('');
+  // endregion CAC
 
   // Fetch server status and Claude root info on mount
   useEffect(() => {
@@ -121,12 +128,16 @@ export const GeneralSection = ({
   }, []);
 
   const applyClaudeRootPath = useCallback(
-    async (claudeRootPath: string | null): Promise<void> => {
+    async (rootPath: string | null): Promise<void> => {
       try {
         setUpdatingClaudeRoot(true);
         setClaudeRootError(null);
 
-        await api.config.update('general', { claudeRootPath });
+        // region CAC web folder configuration
+        await api.config.update('general', {
+          [selectedCliType === 'codeagent' ? 'codeAgentRootPath' : 'claudeRootPath']: rootPath,
+        });
+        // endregion CAC
         await loadClaudeRootInfo();
 
         if (connectionMode === 'local') {
@@ -145,6 +156,7 @@ export const GeneralSection = ({
       fetchRepositoryGroups,
       loadClaudeRootInfo,
       resetWorkspaceForRootChange,
+      selectedCliType,
     ]
   );
 
@@ -156,7 +168,9 @@ export const GeneralSection = ({
       return;
     }
 
-    if (!selection.isClaudeDirName) {
+    // region CAC web folder configuration
+    if (!isCodeAgentRoot && !selection.isClaudeDirName) {
+      // endregion CAC
       const proceed = await confirm({
         title: 'Selected folder is not .claude',
         message: `This folder is named "${selection.path.split(/[\\/]/).pop() ?? selection.path}", not ".claude". Continue anyway?`,
@@ -179,7 +193,7 @@ export const GeneralSection = ({
     }
 
     await applyClaudeRootPath(selection.path);
-  }, [applyClaudeRootPath]);
+  }, [applyClaudeRootPath, isCodeAgentRoot]);
 
   const handleResetClaudeRoot = useCallback(async (): Promise<void> => {
     await applyClaudeRootPath(null);
@@ -240,13 +254,61 @@ export const GeneralSection = ({
     }
   }, [applyWslCandidate, handleSelectClaudeRootFolder]);
 
-  const isCustomClaudeRoot = Boolean(claudeRootInfo?.customPath);
-  const resolvedClaudeRootPath = claudeRootInfo?.resolvedPath ?? '~/.claude';
-  const defaultClaudeRootPath = claudeRootInfo?.defaultPath ?? '~/.claude';
+  // region CAC web folder configuration
+  const isCustomClaudeRoot = isCodeAgentRoot
+    ? Boolean(claudeRootInfo?.codeAgentCustomPath)
+    : Boolean(claudeRootInfo?.customPath);
+  const resolvedClaudeRootPath = isCodeAgentRoot
+    ? (claudeRootInfo?.codeAgentResolvedPath ?? '~/.cac')
+    : (claudeRootInfo?.resolvedPath ?? '~/.claude');
+  const defaultClaudeRootPath = isCodeAgentRoot
+    ? (claudeRootInfo?.codeAgentDefaultPath ?? '~/.cac')
+    : (claudeRootInfo?.defaultPath ?? '~/.claude');
+  // endregion CAC
   const isWindowsStyleDefaultPath =
     /^[a-zA-Z]:\\/.test(defaultClaudeRootPath) || defaultClaudeRootPath.startsWith('\\\\');
 
   const isElectron = useMemo(() => isElectronMode(), []);
+
+  // region CAC web runtime UI initialization
+  useEffect(() => {
+    if (!isElectron) {
+      setWebRootPath(resolvedClaudeRootPath);
+    }
+  }, [isElectron, resolvedClaudeRootPath]);
+
+  const handleApplyWebRootPath = useCallback(async (): Promise<void> => {
+    setClaudeRootError(null);
+    const selection = await api.config.selectClaudeRootFolder(webRootPath);
+    if (!selection) {
+      return;
+    }
+
+    if (!isCodeAgentRoot && !selection.isClaudeDirName) {
+      const proceed = await confirm({
+        title: 'Selected folder is not .claude',
+        message: `This folder is named "${selection.path.split(/[\\/]/).pop() ?? selection.path}", not ".claude". Continue anyway?`,
+        confirmLabel: 'Use Folder',
+      });
+      if (!proceed) {
+        return;
+      }
+    }
+
+    if (!selection.hasProjectsDir) {
+      const proceed = await confirm({
+        title: 'No projects directory found',
+        message: 'This folder does not contain a "projects" directory. Continue anyway?',
+        confirmLabel: 'Use Folder',
+      });
+      if (!proceed) {
+        return;
+      }
+    }
+
+    await applyClaudeRootPath(selection.path);
+  }, [applyClaudeRootPath, isCodeAgentRoot, webRootPath]);
+  // endregion CAC
 
   return (
     <div>
@@ -323,11 +385,13 @@ export const GeneralSection = ({
         </SettingRow>
       )}
 
-      {isElectron && (
-        <>
-          <SettingsSectionHeader title="Local Claude Root" />
+      {/* region CAC web folder configuration */}
+      <>
+        <SettingsSectionHeader title={isCodeAgentRoot ? 'Local CodeAgent Root' : 'Local Claude Root'} />
           <p className="mb-4 text-sm" style={{ color: 'var(--color-text-muted)' }}>
-            Choose which local folder is treated as your Claude data root
+            {isElectron
+              ? `Choose which local folder is treated as your ${isCodeAgentRoot ? 'CodeAgent' : 'Claude'} data root`
+              : 'Enter a folder path on the machine running Claude DevTools'}
           </p>
 
           <SettingRow
@@ -344,25 +408,66 @@ export const GeneralSection = ({
             </div>
           </SettingRow>
 
+          {!isElectron && (
+            <div className="mb-3 flex flex-col gap-2 rounded-md border border-border bg-surface/40 p-3">
+              <label className="text-xs font-medium text-text-secondary" htmlFor="web-root-path">
+                Server root path
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="web-root-path"
+                  value={webRootPath}
+                  onChange={(event) => setWebRootPath(event.target.value)}
+                  placeholder={isCodeAgentRoot ? '~/.cac' : '~/.claude'}
+                  className="min-w-0 flex-1 rounded-md border border-border bg-surface-raised px-3 py-1.5 font-mono text-xs text-text outline-none transition-colors placeholder:text-text-muted focus:border-border-emphasis"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleApplyWebRootPath()}
+                  disabled={updatingClaudeRoot || !webRootPath.trim()}
+                  className="rounded-md px-4 py-1.5 text-sm transition-colors disabled:opacity-50"
+                  style={{
+                    backgroundColor: 'var(--color-surface-raised)',
+                    color: 'var(--color-text)',
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    {updatingClaudeRoot ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <FolderOpen className="size-3" />
+                    )}
+                    Apply
+                  </span>
+                </button>
+              </div>
+              <p className="text-[11px] text-text-muted">
+                Path must exist on the machine running Claude DevTools.
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center gap-3 py-2">
-            <button
-              onClick={() => void handleSelectClaudeRootFolder()}
-              disabled={updatingClaudeRoot}
-              className="rounded-md px-4 py-1.5 text-sm transition-colors disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--color-surface-raised)',
-                color: 'var(--color-text)',
-              }}
-            >
-              <span className="flex items-center gap-2">
-                {updatingClaudeRoot ? (
-                  <Loader2 className="size-3 animate-spin" />
-                ) : (
-                  <FolderOpen className="size-3" />
-                )}
-                Select Folder
-              </span>
-            </button>
+            {isElectron && (
+              <button
+                onClick={() => void handleSelectClaudeRootFolder()}
+                disabled={updatingClaudeRoot}
+                className="rounded-md px-4 py-1.5 text-sm transition-colors disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--color-surface-raised)',
+                  color: 'var(--color-text)',
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  {updatingClaudeRoot ? (
+                    <Loader2 className="size-3 animate-spin" />
+                  ) : (
+                    <FolderOpen className="size-3" />
+                  )}
+                  Select Folder
+                </span>
+              </button>
+            )}
 
             <button
               onClick={() => void handleResetClaudeRoot()}
@@ -379,7 +484,7 @@ export const GeneralSection = ({
               </span>
             </button>
 
-            {isWindowsStyleDefaultPath && (
+            {isElectron && isWindowsStyleDefaultPath && (
               <button
                 onClick={() => void handleUseWslForClaude()}
                 disabled={updatingClaudeRoot || findingWslRoots}
@@ -495,8 +600,8 @@ export const GeneralSection = ({
               </div>
             </div>
           )}
-        </>
-      )}
+      </>
+      {/* endregion CAC */}
 
       {isElectron ? (
         <>

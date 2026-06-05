@@ -103,7 +103,9 @@ export interface ConfigAPI {
   /** Opens native folder selection dialog and returns selected paths */
   selectFolders: () => Promise<string[]>;
   /** Open native dialog to select local Claude root folder */
-  selectClaudeRootFolder: () => Promise<ClaudeRootFolderSelection | null>;
+  // region CAC web runtime UI initialization
+  selectClaudeRootFolder: (path?: string) => Promise<ClaudeRootFolderSelection | null>;
+  // endregion CAC
   /** Get resolved Claude root path info for local mode */
   getClaudeRootInfo: () => Promise<ClaudeRootInfo>;
   /** Find Windows WSL Claude root candidates (UNC paths) */
@@ -131,6 +133,14 @@ export interface ClaudeRootInfo {
   resolvedPath: string;
   /** Custom override path from settings (null means auto-detect) */
   customPath: string | null;
+  // region CAC web folder configuration
+  /** Auto-detected default CodeAgent root path for this machine */
+  codeAgentDefaultPath?: string;
+  /** Effective CodeAgent root path currently used by the provider */
+  codeAgentResolvedPath?: string;
+  /** Custom CodeAgent override path from settings (null means auto-detect) */
+  codeAgentCustomPath?: string | null;
+  // endregion CAC
 }
 
 export interface ClaudeRootFolderSelection {

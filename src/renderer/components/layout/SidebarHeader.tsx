@@ -342,7 +342,9 @@ export const SidebarHeader = (): React.JSX.Element => {
         {/* Project name dropdown button */}
         <button
           onClick={() => setIsProjectDropdownOpen(!isProjectDropdownOpen)}
-          className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-80"
+          // region CAC web runtime UI initialization
+          className="flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-80"
+          // endregion CAC
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
           <span
@@ -358,7 +360,12 @@ export const SidebarHeader = (): React.JSX.Element => {
         </button>
 
         {/* CLI Provider Selector */}
-        <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
+        <div
+          // region CAC web runtime UI initialization
+          className="shrink-0"
+          // endregion CAC
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
           <CliSelector />
         </div>
 

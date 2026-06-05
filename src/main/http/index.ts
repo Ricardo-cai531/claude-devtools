@@ -22,6 +22,9 @@ import { registerSubagentRoutes } from './subagents';
 import { registerUpdaterRoutes } from './updater';
 import { registerUtilityRoutes } from './utility';
 import { registerValidationRoutes } from './validation';
+// region CAC web access HTTP API parity
+import { registerWebSupportRoutes } from './webSupport-cac';
+// endregion CAC
 
 import type {
   ChunkBuilder,
@@ -35,12 +38,18 @@ import type {
   SubagentResolver,
   UpdaterService,
 } from '../services';
+// region CAC web access HTTP API parity
+import type { ServiceContext, ServiceContextRegistry } from '../services';
+// endregion CAC
 import type { SshConnectionManager } from '../services/infrastructure/SshConnectionManager';
 import type { FastifyInstance } from 'fastify';
 
 const logger = createLogger('HTTP:routes');
 
 export interface HttpServices {
+  // region CAC web access HTTP API parity
+  contextRegistry: ServiceContextRegistry;
+  // endregion CAC
   projectScanner: ProjectScanner;
   sessionParser: SessionParser;
   // region CAC local session statistics
@@ -57,8 +66,14 @@ export interface HttpServices {
 export function registerHttpRoutes(
   app: FastifyInstance,
   services: HttpServices,
-  sshModeSwitchCallback: (mode: 'local' | 'ssh') => Promise<void>
+  sshModeSwitchCallback: (mode: 'local' | 'ssh') => Promise<void>,
+  // region CAC web access HTTP API parity
+  contextRewireCallback: (context: ServiceContext) => void = () => {}
+  // endregion CAC
 ): void {
+  // region CAC web access HTTP API parity
+  registerWebSupportRoutes(app, services, contextRewireCallback);
+  // endregion CAC
   registerProjectRoutes(app, services);
   registerSessionRoutes(app, services);
   // region CAC local session statistics

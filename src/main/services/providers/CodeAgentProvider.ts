@@ -47,6 +47,18 @@ const MAX_SANITIZED_LENGTH = 200;
 /** CodeAgent config directory name */
 const CAC_CONFIG_DIR = '.cac';
 
+// region CAC web folder configuration
+let codeAgentBasePathOverride: string | null = null;
+
+export function setCodeAgentBasePathOverride(basePath: string | null | undefined): void {
+  codeAgentBasePathOverride = basePath ?? null;
+}
+
+export function getAutoDetectedCodeAgentBasePath(): string {
+  return resolveCodeAgentBasePath();
+}
+// endregion CAC
+
 // =============================================================================
 // CodeAgent Provider
 // =============================================================================
@@ -68,17 +80,13 @@ export class CodeAgentProvider implements CliProvider {
    * 3. Default: ~/.cac/
    */
   getBasePath(): string {
-    const stateDir = process.env.CODEAGENT_STATE_DIR?.trim();
-    if (stateDir && path.isAbsolute(stateDir)) {
-      return stateDir;
+    // region CAC web folder configuration
+    if (codeAgentBasePathOverride) {
+      return codeAgentBasePathOverride;
     }
+    // endregion CAC
 
-    const configDir = process.env.CODEAGENT3_CONFIG_DIR?.trim();
-    if (configDir && path.isAbsolute(configDir)) {
-      return configDir;
-    }
-
-    return path.join(getHomeDir(), CAC_CONFIG_DIR);
+    return resolveCodeAgentBasePath();
   }
 
   getProjectsBasePath(): string {
@@ -245,6 +253,22 @@ function getHomeDir(): string {
       : null;
   return process.env.HOME || process.env.USERPROFILE || windowsHome || os.homedir() || '/';
 }
+
+// region CAC web folder configuration
+function resolveCodeAgentBasePath(): string {
+  const stateDir = process.env.CODEAGENT_STATE_DIR?.trim();
+  if (stateDir && path.isAbsolute(stateDir)) {
+    return stateDir;
+  }
+
+  const configDir = process.env.CODEAGENT3_CONFIG_DIR?.trim();
+  if (configDir && path.isAbsolute(configDir)) {
+    return configDir;
+  }
+
+  return path.join(getHomeDir(), CAC_CONFIG_DIR);
+}
+// endregion CAC
 
 /**
  * Simple hash function matching CodeAgent's simpleHash().

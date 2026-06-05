@@ -30,6 +30,9 @@ export interface SafeConfig {
     theme: 'dark' | 'light' | 'system';
     defaultTab: 'dashboard' | 'last-session';
     claudeRootPath: string | null;
+    // region CAC web folder configuration
+    codeAgentRootPath: string | null;
+    // endregion CAC
     autoExpandAIGroups: boolean;
     useNativeTitleBar: boolean;
   };
@@ -156,6 +159,9 @@ export function useSettingsConfig(): UseSettingsConfigReturn {
         theme: displayConfig?.general?.theme ?? 'dark',
         defaultTab: displayConfig?.general?.defaultTab ?? 'dashboard',
         claudeRootPath: displayConfig?.general?.claudeRootPath ?? null,
+        // region CAC web folder configuration
+        codeAgentRootPath: displayConfig?.general?.codeAgentRootPath ?? null,
+        // endregion CAC
         autoExpandAIGroups: displayConfig?.general?.autoExpandAIGroups ?? false,
         useNativeTitleBar: displayConfig?.general?.useNativeTitleBar ?? false,
       },

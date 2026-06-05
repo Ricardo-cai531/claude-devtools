@@ -123,9 +123,25 @@ export class HttpAPIClient implements ElectronAPI {
 
   private async parseJson<T>(res: Response): Promise<T> {
     const text = await res.text();
+    // region CAC web runtime UI initialization
+    const trimmed = text.trimStart();
+    if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html')) {
+      throw new Error(
+        `HTTP API returned HTML instead of JSON from ${this.baseUrl}. Check that the browser is using the Claude DevTools API port, not only the renderer page port.`
+      );
+    }
+    // endregion CAC
     if (!res.ok) {
-      const parsed = JSON.parse(text) as { error?: string };
-      throw new Error(parsed.error ?? `HTTP ${res.status}`);
+      // region CAC web runtime UI initialization
+      let parsedError: string | undefined;
+      try {
+        const parsed = JSON.parse(text) as { error?: string };
+        parsedError = parsed.error;
+      } catch {
+        parsedError = text;
+      }
+      throw new Error(parsedError || `HTTP ${res.status}`);
+      // endregion CAC
     }
     return JSON.parse(text, (key, value) => HttpAPIClient.reviveDates(key, value)) as T;
   }
@@ -527,25 +543,55 @@ export class HttpAPIClient implements ElectronAPI {
       return result.data!;
     },
     selectFolders: async (): Promise<string[]> => {
-      console.warn('[HttpAPIClient] selectFolders is not available in browser mode');
-      return [];
+      // region CAC web folder configuration
+      const selectedPath = window.prompt(
+        'Enter an absolute folder path on the machine running Claude DevTools:'
+      );
+      if (!selectedPath) return [];
+      const result = await this.post<{ success: boolean; data?: string[]; error?: string }>(
+        '/api/config/select-folders',
+        { path: selectedPath }
+      );
+      if (!result.success) throw new Error(result.error ?? 'Failed to validate folder path');
+      return result.data ?? [];
+      // endregion CAC
     },
-    selectClaudeRootFolder: async (): Promise<ClaudeRootFolderSelection | null> => {
-      console.warn('[HttpAPIClient] selectClaudeRootFolder is not available in browser mode');
-      return null;
+    // region CAC web runtime UI initialization
+    selectClaudeRootFolder: async (path?: string): Promise<ClaudeRootFolderSelection | null> => {
+      // region CAC web folder configuration
+      const selectedPath =
+        path ??
+        window.prompt('Enter the absolute Claude root path on the machine running Claude DevTools:');
+      if (!selectedPath) return null;
+      const result = await this.post<{
+        success: boolean;
+        data?: ClaudeRootFolderSelection | null;
+        error?: string;
+      }>('/api/config/select-claude-root-folder', { path: selectedPath });
+      if (!result.success) throw new Error(result.error ?? 'Failed to validate Claude root path');
+      return result.data ?? null;
+      // endregion CAC
     },
+    // endregion CAC
     getClaudeRootInfo: async (): Promise<ClaudeRootInfo> => {
-      const config = await this.config.get();
-      const fallbackPath = config.general.claudeRootPath ?? '~/.claude';
-      return {
-        defaultPath: fallbackPath,
-        resolvedPath: fallbackPath,
-        customPath: config.general.claudeRootPath,
-      };
+      // region CAC web folder configuration
+      const result = await this.get<{ success: boolean; data?: ClaudeRootInfo; error?: string }>(
+        '/api/config/claude-root-info'
+      );
+      if (!result.success) throw new Error(result.error ?? 'Failed to get Claude root info');
+      return result.data!;
+      // endregion CAC
     },
     findWslClaudeRoots: async (): Promise<WslClaudeRootCandidate[]> => {
-      console.warn('[HttpAPIClient] findWslClaudeRoots is not available in browser mode');
-      return [];
+      // region CAC web folder configuration
+      const result = await this.get<{
+        success: boolean;
+        data?: WslClaudeRootCandidate[];
+        error?: string;
+      }>('/api/config/wsl-claude-roots');
+      if (!result.success) throw new Error(result.error ?? 'Failed to get WSL Claude roots');
+      return result.data ?? [];
+      // endregion CAC
     },
     openInEditor: async (): Promise<void> => {
       console.warn('[HttpAPIClient] openInEditor is not available in browser mode');
@@ -688,7 +734,12 @@ export class HttpAPIClient implements ElectronAPI {
 
   context = {
     list: (): Promise<ContextInfo[]> => this.get<ContextInfo[]>('/api/contexts'),
-    getActive: (): Promise<string> => this.get<string>('/api/contexts/active'),
+    // region CAC web access HTTP API parity
+    getActive: async (): Promise<string> => {
+      const result = await this.get<{ contextId: string }>('/api/contexts/active');
+      return result.contextId;
+    },
+    // endregion CAC
     switch: (contextId: string): Promise<{ contextId: string }> =>
       this.post<{ contextId: string }>('/api/contexts/switch', { contextId }),
     onChanged: (callback: (event: unknown, data: ContextInfo) => void): (() => void) =>

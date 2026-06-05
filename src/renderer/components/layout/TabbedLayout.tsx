@@ -28,9 +28,15 @@ export const TabbedLayout = (): React.JSX.Element => {
 
   return (
     <div
-      className="flex h-screen flex-col bg-claude-dark-bg text-claude-dark-text"
+      // region CAC web runtime UI initialization
+      className="flex h-screen flex-col"
+      // endregion CAC
       style={
-        { '--macos-traffic-light-padding-left': `${trafficLightPadding}px` } as React.CSSProperties
+        {
+          '--macos-traffic-light-padding-left': `${trafficLightPadding}px`,
+          backgroundColor: 'var(--color-bg)',
+          color: 'var(--color-text)',
+        } as React.CSSProperties
       }
     >
       <CustomTitleBar />

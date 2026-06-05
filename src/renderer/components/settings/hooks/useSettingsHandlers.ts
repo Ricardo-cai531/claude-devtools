@@ -287,6 +287,9 @@ export function useSettingsHandlers({
           theme: 'dark',
           defaultTab: 'dashboard',
           claudeRootPath: null,
+          // region CAC web folder configuration
+          codeAgentRootPath: null,
+          // endregion CAC
           autoExpandAIGroups: false,
           useNativeTitleBar: false,
         },

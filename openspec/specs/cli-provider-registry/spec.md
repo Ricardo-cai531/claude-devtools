@@ -65,11 +65,45 @@ TBD - created by archiving change multi-cli-support. Update Purpose after archiv
 - **THEN** 返回 `id: 'claude-code'` 的 provider
 
 ### Requirement: Auto-registration of built-in providers
-系统 SHALL 在应用启动时自动注册所有内置 provider（ClaudeCodeProvider、CodeAgentProvider），无需手动配置。
+系统 SHALL 在应用启动时自动注册所有内置 provider（ClaudeCodeProvider、CodeAgentProvider），无需手动配置。Electron 主进程和 standalone/browser HTTP server 启动入口都 MUST 完成 provider 注册，确保 `/api/providers` 和 renderer selector 均可列出内置 provider。
 
 #### Scenario: Application starts with providers registered
 - **WHEN** 应用主进程初始化完成
 - **THEN** `ProviderRegistry` 中已包含 `'claude-code'` 和 `'codeagent'` 两个 provider
+
+#### Scenario: Browser HTTP server starts with providers registered
+- **WHEN** standalone 或浏览器访问用 HTTP server 初始化完成
+- **THEN** `/api/providers` 返回 `'claude-code'` 和 `'codeagent'`
+- **AND** renderer provider selector 不因 registry 为空而隐藏
+
+### Requirement: HTTP provider registry access
+系统 SHALL 在 HTTP/browser 模式下暴露已注册 CLI provider 列表，且结果与 Electron IPC provider registry 保持一致。
+
+#### Scenario: Browser requests provider list
+- **WHEN** browser-mode renderer requests `/api/providers`
+- **THEN** the system returns provider info from `ProviderRegistry`
+- **THEN** the response includes provider identifiers and display names for `claude-code` and `codeagent`
+
+#### Scenario: Unsupported provider is not returned
+- **WHEN** a provider is not registered in `ProviderRegistry`
+- **THEN** `/api/providers` MUST NOT include that provider
+
+### Requirement: HTTP provider cache clearing
+系统 SHALL 在 HTTP/browser 模式下提供清理 provider 相关缓存的入口。
+
+#### Scenario: Browser clears provider caches
+- **WHEN** browser-mode renderer requests provider cache clearing after a provider switch
+- **THEN** the HTTP route clears the same provider-sensitive caches as the Electron IPC route
+- **THEN** the route returns a successful response when clearing completes
+
+### Requirement: Provider registry errors are recoverable in Web runtime
+系统 SHALL 在浏览器模式下将 provider registry 或 `/api/providers` 加载失败显示为可恢复错误。失败 MUST 不阻止主题和基础布局初始化。
+
+#### Scenario: Provider registry HTTP failure
+- **WHEN** 浏览器模式请求 `/api/providers` 失败
+- **THEN** UI 显示 provider 加载失败
+- **AND** 用户可以重试加载 provider 列表
+- **AND** 应用仍显示基础布局和主题
 
 ### Requirement: Provider-aware path decoding
 系统 SHALL 通过 provider 接口提供路径编解码方法，替代硬编码的 `~/.claude` 路径逻辑。`pathDecoder` 模块 MUST 接受 `CliType` 参数，根据对应 provider 的基路径进行编解码。
@@ -96,4 +130,3 @@ TBD - created by archiving change multi-cli-support. Update Purpose after archiv
 #### Scenario: CodeAgent message tags
 - **WHEN** 获取 CodeAgent provider 的 messageTags
 - **THEN** 返回与 Claude Code 完全相同的标签配置（两者共用相同的 XML 标签体系，已通过源码分析确认）
-

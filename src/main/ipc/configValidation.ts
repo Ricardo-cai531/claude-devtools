@@ -203,6 +203,9 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
     'theme',
     'defaultTab',
     'claudeRootPath',
+    // region CAC web folder configuration
+    'codeAgentRootPath',
+    // endregion CAC
     'autoExpandAIGroups',
     'useNativeTitleBar',
   ];
@@ -210,11 +213,12 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
   const result: Partial<GeneralConfig> = {};
 
   for (const [key, value] of Object.entries(data)) {
-    if (!allowedKeys.includes(key as keyof GeneralConfig)) {
+    const generalKey = key as keyof GeneralConfig;
+    if (!allowedKeys.includes(generalKey)) {
       return { valid: false, error: `general.${key} is not a valid setting` };
     }
 
-    switch (key as keyof GeneralConfig) {
+    switch (generalKey) {
       case 'launchAtLogin':
         if (typeof value !== 'boolean') {
           return { valid: false, error: `general.${key} must be a boolean` };
@@ -243,30 +247,43 @@ function validateGeneralSection(data: unknown): ValidationSuccess<'general'> | V
         result.defaultTab = value;
         break;
       case 'claudeRootPath':
+      // region CAC web folder configuration
+      case 'codeAgentRootPath':
+        // endregion CAC
         if (value === null) {
-          result.claudeRootPath = null;
+          // region CAC web folder configuration
+          result[generalKey] = null;
+          // endregion CAC
           break;
         }
         if (typeof value !== 'string') {
           return {
             valid: false,
-            error: 'general.claudeRootPath must be an absolute path string or null',
+            // region CAC web folder configuration
+            error: `general.${generalKey} must be an absolute path string or null`,
+            // endregion CAC
           };
         }
         {
           const trimmed = value.trim();
           if (!trimmed) {
-            result.claudeRootPath = null;
+            // region CAC web folder configuration
+            result[generalKey] = null;
+            // endregion CAC
             break;
           }
           const normalized = path.normalize(trimmed);
           if (!path.isAbsolute(normalized)) {
             return {
               valid: false,
-              error: 'general.claudeRootPath must be an absolute path',
+              // region CAC web folder configuration
+              error: `general.${generalKey} must be an absolute path`,
+              // endregion CAC
             };
           }
-          result.claudeRootPath = path.resolve(normalized);
+          // region CAC web folder configuration
+          result[generalKey] = path.resolve(normalized);
+          // endregion CAC
         }
         break;
       case 'autoExpandAIGroups':
