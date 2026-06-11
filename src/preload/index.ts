@@ -48,7 +48,9 @@ import {
   CONFIG_ADD_TRIGGER,
   CONFIG_CLEAR_SNOOZE,
   CONFIG_FIND_WSL_CLAUDE_ROOTS,
+  CONFIG_FAVORITE_SESSION,
   CONFIG_GET,
+  CONFIG_GET_FAVORITE_SESSIONS,
   CONFIG_GET_CLAUDE_ROOT_INFO,
   CONFIG_GET_TRIGGERS,
   CONFIG_HIDE_SESSION,
@@ -64,8 +66,10 @@ import {
   CONFIG_TEST_TRIGGER,
   CONFIG_UNHIDE_SESSION,
   CONFIG_UNHIDE_SESSIONS,
+  CONFIG_UNFAVORITE_SESSION,
   CONFIG_UNPIN_SESSION,
   CONFIG_UPDATE,
+  CONFIG_UPDATE_FAVORITE_SESSION,
   CONFIG_UPDATE_TRIGGER,
 } from './constants/ipcChannels';
 
@@ -75,6 +79,9 @@ import type {
   ClaudeRootInfo,
   ContextInfo,
   ElectronAPI,
+  FavoriteSessionEntry,
+  FavoriteSessionIdentity,
+  FavoriteSessionInput,
   HttpServerStatus,
   MemoryIndex,
   MemoryOpenResult,
@@ -351,6 +358,20 @@ const electronAPI: ElectronAPI = {
     unpinSession: async (projectId: string, sessionId: string): Promise<void> => {
       return invokeIpcWithResult<void>(CONFIG_UNPIN_SESSION, projectId, sessionId);
     },
+    // region CAC favorite sessions
+    getFavoriteSessions: async (): Promise<FavoriteSessionEntry[]> => {
+      return invokeIpcWithResult<FavoriteSessionEntry[]>(CONFIG_GET_FAVORITE_SESSIONS);
+    },
+    favoriteSession: async (entry: FavoriteSessionInput): Promise<FavoriteSessionEntry> => {
+      return invokeIpcWithResult<FavoriteSessionEntry>(CONFIG_FAVORITE_SESSION, entry);
+    },
+    unfavoriteSession: async (identity: FavoriteSessionIdentity): Promise<void> => {
+      return invokeIpcWithResult<void>(CONFIG_UNFAVORITE_SESSION, identity);
+    },
+    updateFavoriteSession: async (entry: FavoriteSessionInput): Promise<FavoriteSessionEntry> => {
+      return invokeIpcWithResult<FavoriteSessionEntry>(CONFIG_UPDATE_FAVORITE_SESSION, entry);
+    },
+    // endregion CAC
     hideSession: async (projectId: string, sessionId: string): Promise<void> => {
       return invokeIpcWithResult<void>(CONFIG_HIDE_SESSION, projectId, sessionId);
     },

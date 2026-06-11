@@ -10,6 +10,7 @@
  */
 
 import type { TriggerColor } from '@shared/constants/triggerColors';
+import type { CliType } from './cliProvider';
 
 // =============================================================================
 // Detected Error Types
@@ -226,6 +227,34 @@ export interface TriggerTestResult {
 // Application Configuration Types
 // =============================================================================
 
+// region CAC favorite sessions
+/**
+ * Persisted app-level favorite session reference.
+ */
+export interface FavoriteSessionEntry {
+  /** Session ID from the provider session file */
+  sessionId: string;
+  /** Encoded project ID that owns the session */
+  projectId: string;
+  /** CLI provider that owns the session */
+  cliType: CliType;
+  /** Unix timestamp when the session was favorited */
+  favoritedAt: number;
+  /** Snapshot label for display before the session is hydrated */
+  label?: string;
+  /** Snapshot project path for display before the project is loaded */
+  projectPath?: string;
+  /** Snapshot project display name */
+  projectName?: string;
+  /** Original session creation timestamp, when known */
+  createdAt?: number;
+  /** Last session update timestamp, when known */
+  updatedAt?: number;
+  /** True when targeted hydration could not find the backing session */
+  unavailable?: boolean;
+}
+// endregion CAC
+
 /**
  * Application configuration settings.
  * Persisted to disk and loaded on app startup.
@@ -286,6 +315,10 @@ export interface AppConfig {
     pinnedSessions: Record<string, { sessionId: string; pinnedAt: number }[]>;
     /** Hidden sessions per project. Key is projectId, value is array of hidden sessions */
     hiddenSessions: Record<string, { sessionId: string; hiddenAt: number }[]>;
+    // region CAC favorite sessions
+    /** App-level favorite sessions across projects and providers */
+    favoriteSessions: FavoriteSessionEntry[];
+    // endregion CAC
   };
   /** SSH connection settings */
   ssh?: {

@@ -301,6 +301,9 @@ export function useSettingsHandlers({
         sessions: {
           pinnedSessions: {},
           hiddenSessions: {},
+          // region CAC favorite sessions
+          favoriteSessions: [],
+          // endregion CAC
         },
       };
 

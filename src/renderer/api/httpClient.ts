@@ -15,6 +15,9 @@ import type {
   ContextInfo,
   ConversationGroup,
   ElectronAPI,
+  FavoriteSessionEntry,
+  FavoriteSessionIdentity,
+  FavoriteSessionInput,
   FileChangeEvent,
   FindSessionByIdResult,
   FindSessionsByPartialIdResult,
@@ -600,6 +603,16 @@ export class HttpAPIClient implements ElectronAPI {
       this.post('/api/config/pin-session', { projectId, sessionId }),
     unpinSession: (projectId: string, sessionId: string): Promise<void> =>
       this.post('/api/config/unpin-session', { projectId, sessionId }),
+    // region CAC favorite sessions
+    getFavoriteSessions: (): Promise<FavoriteSessionEntry[]> =>
+      this.get('/api/config/favorite-sessions'),
+    favoriteSession: (entry: FavoriteSessionInput): Promise<FavoriteSessionEntry> =>
+      this.post('/api/config/favorite-session', entry),
+    unfavoriteSession: (identity: FavoriteSessionIdentity): Promise<void> =>
+      this.post('/api/config/unfavorite-session', identity),
+    updateFavoriteSession: (entry: FavoriteSessionInput): Promise<FavoriteSessionEntry> =>
+      this.post('/api/config/update-favorite-session', entry),
+    // endregion CAC
     hideSession: (projectId: string, sessionId: string): Promise<void> =>
       this.post('/api/config/hide-session', { projectId, sessionId }),
     unhideSession: (projectId: string, sessionId: string): Promise<void> =>

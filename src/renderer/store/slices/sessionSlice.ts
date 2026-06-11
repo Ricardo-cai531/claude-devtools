@@ -3,7 +3,7 @@
  */
 
 import { api } from '@renderer/api';
-import type { CliType } from '@shared/types';
+import type { CliType, FavoriteSessionEntry, FavoriteSessionInput } from '@shared/types';
 import { createLogger } from '@shared/utils/logger';
 
 // region CAC provider-scoped session lists
@@ -22,6 +22,33 @@ const logger = createLogger('Store:session');
  */
 const projectRefreshGeneration = new Map<string, number>();
 
+// region CAC favorite sessions
+function favoriteKey(
+  favorite: Pick<FavoriteSessionEntry, 'cliType' | 'projectId' | 'sessionId'>
+): string {
+  return `${favorite.cliType}:${favorite.projectId}:${favorite.sessionId}`;
+}
+
+function buildFavoriteInput(
+  session: Session,
+  projectId: string,
+  cliType: CliType
+): FavoriteSessionInput {
+  const projectParts = session.projectPath.split(/[\\/]/).filter(Boolean);
+  return {
+    sessionId: session.id,
+    projectId,
+    cliType,
+    label: session.firstMessage?.slice(0, 80) ?? 'Untitled',
+    projectPath: session.projectPath,
+    projectName: projectParts[projectParts.length - 1],
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    unavailable: false,
+  };
+}
+// endregion CAC
+
 // =============================================================================
 // Slice Interface
 // =============================================================================
@@ -39,6 +66,11 @@ export interface SessionSlice {
   sessionsLoadingMore: boolean;
   // Pinned sessions
   pinnedSessionIds: string[];
+  // region CAC favorite sessions
+  favoriteSessions: FavoriteSessionEntry[];
+  favoriteSessionsLoading: boolean;
+  favoriteSessionsError: string | null;
+  // endregion CAC
   // Hidden sessions
   hiddenSessionIds: string[];
   showHiddenSessions: boolean;
@@ -61,6 +93,13 @@ export interface SessionSlice {
   togglePinSession: (sessionId: string) => Promise<void>;
   /** Load pinned sessions from config for current project */
   loadPinnedSessions: () => Promise<void>;
+  // region CAC favorite sessions
+  loadFavoriteSessions: () => Promise<void>;
+  toggleFavoriteSession: (session: Session, projectId?: string) => Promise<void>;
+  removeFavoriteSession: (favorite: FavoriteSessionEntry) => Promise<void>;
+  refreshFavoriteSessions: () => Promise<void>;
+  openFavoriteSession: (favorite: FavoriteSessionEntry, options?: { forceNewTab?: boolean }) => void;
+  // endregion CAC
   /** Set session sort mode */
   setSessionSortMode: (mode: SessionSortMode) => void;
   /** Toggle hide/unhide for a session */
@@ -100,6 +139,11 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
   sessionsLoadingMore: false,
   // Pinned sessions
   pinnedSessionIds: [],
+  // region CAC favorite sessions
+  favoriteSessions: [],
+  favoriteSessionsLoading: false,
+  favoriteSessionsError: null,
+  // endregion CAC
   // Hidden sessions
   hiddenSessionIds: [],
   showHiddenSessions: false,
@@ -439,6 +483,150 @@ export const createSessionSlice: StateCreator<AppState, [], [], SessionSlice> = 
       set({ pinnedSessionIds: [] });
     }
   },
+
+  // region CAC favorite sessions
+  loadFavoriteSessions: async () => {
+    set({ favoriteSessionsLoading: true, favoriteSessionsError: null });
+    try {
+      const favorites = await api.config.getFavoriteSessions();
+      set({
+        favoriteSessions: favorites.sort((a, b) => b.favoritedAt - a.favoritedAt),
+        favoriteSessionsLoading: false,
+      });
+    } catch (error) {
+      logger.error('loadFavoriteSessions error:', error);
+      set({
+        favoriteSessionsError:
+          error instanceof Error ? error.message : 'Failed to load favorite sessions',
+        favoriteSessionsLoading: false,
+      });
+    }
+  },
+
+  toggleFavoriteSession: async (session: Session, projectId?: string) => {
+    const state = get();
+    const targetProjectId = projectId ?? session.projectId ?? state.selectedProjectId;
+    if (!targetProjectId) return;
+
+    const cliType = state.selectedCliType;
+    const favoriteInput = buildFavoriteInput(session, targetProjectId, cliType);
+    const key = favoriteKey(favoriteInput);
+    const previousFavorites = state.favoriteSessions;
+    const isFavorite = previousFavorites.some((favorite) => favoriteKey(favorite) === key);
+
+    if (isFavorite) {
+      set({ favoriteSessions: previousFavorites.filter((favorite) => favoriteKey(favorite) !== key) });
+    } else {
+      set({
+        favoriteSessions: [
+          { ...favoriteInput, favoritedAt: Date.now() },
+          ...previousFavorites.filter((favorite) => favoriteKey(favorite) !== key),
+        ],
+      });
+    }
+
+    try {
+      if (isFavorite) {
+        await api.config.unfavoriteSession(favoriteInput);
+      } else {
+        const saved = await api.config.favoriteSession(favoriteInput);
+        set((current) => ({
+          favoriteSessions: [
+            saved,
+            ...current.favoriteSessions.filter((favorite) => favoriteKey(favorite) !== key),
+          ],
+        }));
+      }
+    } catch (error) {
+      set({ favoriteSessions: previousFavorites });
+      logger.error('toggleFavoriteSession error:', error);
+    }
+  },
+
+  removeFavoriteSession: async (favorite: FavoriteSessionEntry) => {
+    const previousFavorites = get().favoriteSessions;
+    const key = favoriteKey(favorite);
+    set({ favoriteSessions: previousFavorites.filter((entry) => favoriteKey(entry) !== key) });
+
+    try {
+      await api.config.unfavoriteSession(favorite);
+    } catch (error) {
+      set({ favoriteSessions: previousFavorites });
+      logger.error('removeFavoriteSession error:', error);
+    }
+  },
+
+  refreshFavoriteSessions: async () => {
+    const favorites = get().favoriteSessions;
+    if (favorites.length === 0) return;
+
+    set({ favoriteSessionsLoading: true, favoriteSessionsError: null });
+    try {
+      const refreshed: FavoriteSessionEntry[] = [];
+      for (const favorite of favorites) {
+        const sessions = await api.getSessionsByIds(
+          favorite.projectId,
+          [favorite.sessionId],
+          { metadataLevel: 'light' },
+          favorite.cliType
+        );
+        const session = sessions[0];
+        if (!session) {
+          refreshed.push({ ...favorite, unavailable: true });
+          continue;
+        }
+
+        const updated = await api.config.updateFavoriteSession({
+          ...favorite,
+          ...buildFavoriteInput(session, favorite.projectId, favorite.cliType),
+          favoritedAt: favorite.favoritedAt,
+        });
+        refreshed.push(updated);
+      }
+
+      set({
+        favoriteSessions: refreshed.sort((a, b) => b.favoritedAt - a.favoritedAt),
+        favoriteSessionsLoading: false,
+      });
+    } catch (error) {
+      logger.error('refreshFavoriteSessions error:', error);
+      set({
+        favoriteSessionsError:
+          error instanceof Error ? error.message : 'Failed to refresh favorite sessions',
+        favoriteSessionsLoading: false,
+      });
+    }
+  },
+
+  openFavoriteSession: (favorite: FavoriteSessionEntry, options?: { forceNewTab?: boolean }) => {
+    const state = get();
+    if (favorite.unavailable) return;
+
+    if (state.selectedCliType !== favorite.cliType && typeof state.setSelectedCliType === 'function') {
+      state.setSelectedCliType(favorite.cliType);
+    }
+
+    set({
+      selectedProjectId: favorite.projectId,
+      activeProjectId: favorite.projectId,
+      selectedSessionId: favorite.sessionId,
+    });
+
+    state.openTab(
+      {
+        type: 'session',
+        sessionId: favorite.sessionId,
+        projectId: favorite.projectId,
+        label: favorite.label ?? 'Session',
+      },
+      options?.forceNewTab ? { forceNewTab: true } : { replaceActiveTab: true }
+    );
+
+    const activeTabId = get().activeTabId ?? undefined;
+    void get().fetchSessionDetail(favorite.projectId, favorite.sessionId, activeTabId);
+    void get().fetchSessionsInitial(favorite.projectId);
+  },
+  // endregion CAC
 
   // Set session sort mode
   setSessionSortMode: (mode: SessionSortMode) => {

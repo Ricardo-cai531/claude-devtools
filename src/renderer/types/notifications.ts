@@ -8,6 +8,9 @@
 export {
   type AppConfig,
   type DetectedError,
+  // region CAC favorite sessions
+  type FavoriteSessionEntry,
+  // endregion CAC
   type NotificationTrigger,
   type TriggerContentType,
   type TriggerMatchField,

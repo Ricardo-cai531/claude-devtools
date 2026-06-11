@@ -25,6 +25,7 @@ export interface MockElectronAPI {
       }>
     >
   >;
+  getSessionsByIds: ReturnType<typeof vi.fn>;
   getSessionDetail: ReturnType<
     typeof vi.fn<(projectId: string, sessionId: string) => Promise<SessionDetail | null>>
   >;
@@ -74,6 +75,12 @@ export interface MockElectronAPI {
     openInEditor: ReturnType<typeof vi.fn>;
     pinSession: ReturnType<typeof vi.fn>;
     unpinSession: ReturnType<typeof vi.fn>;
+    // region CAC favorite sessions
+    getFavoriteSessions: ReturnType<typeof vi.fn>;
+    favoriteSession: ReturnType<typeof vi.fn>;
+    unfavoriteSession: ReturnType<typeof vi.fn>;
+    updateFavoriteSession: ReturnType<typeof vi.fn>;
+    // endregion CAC
   };
 }
 
@@ -90,6 +97,7 @@ export function createMockElectronAPI(): MockElectronAPI {
       hasMore: false,
       totalCount: 0,
     }),
+    getSessionsByIds: vi.fn().mockResolvedValue([]),
     getSessionDetail: vi.fn().mockResolvedValue(null),
     getRepositoryGroups: vi.fn().mockResolvedValue([]),
     getWorktreeSessions: vi.fn().mockResolvedValue([]),
@@ -151,6 +159,10 @@ export function createMockElectronAPI(): MockElectronAPI {
         },
         sessions: {
           pinnedSessions: {},
+          hiddenSessions: {},
+          // region CAC favorite sessions
+          favoriteSessions: [],
+          // endregion CAC
         },
       }),
       update: vi.fn(),
@@ -176,6 +188,18 @@ export function createMockElectronAPI(): MockElectronAPI {
       openInEditor: vi.fn(),
       pinSession: vi.fn(),
       unpinSession: vi.fn(),
+      // region CAC favorite sessions
+      getFavoriteSessions: vi.fn().mockResolvedValue([]),
+      favoriteSession: vi.fn().mockImplementation(async (entry) => ({
+        ...entry,
+        favoritedAt: entry.favoritedAt ?? Date.now(),
+      })),
+      unfavoriteSession: vi.fn().mockResolvedValue(undefined),
+      updateFavoriteSession: vi.fn().mockImplementation(async (entry) => ({
+        ...entry,
+        favoritedAt: entry.favoritedAt ?? Date.now(),
+      })),
+      // endregion CAC
     },
   };
 }

@@ -8,7 +8,19 @@ import { useEffect, useRef, useState } from 'react';
 
 import { MAX_PANES } from '@renderer/types/panes';
 import { formatShortcut } from '@renderer/utils/stringUtils';
-import { Check, ClipboardCopy, Eye, EyeOff, Pin, PinOff, Terminal } from 'lucide-react';
+import {
+  Check,
+  ClipboardCopy,
+  Eye,
+  EyeOff,
+  Pin,
+  PinOff,
+  // region CAC favorite sessions
+  Star,
+  StarOff,
+  // endregion CAC
+  Terminal,
+} from 'lucide-react';
 
 interface SessionContextMenuProps {
   x: number;
@@ -18,12 +30,18 @@ interface SessionContextMenuProps {
   sessionLabel: string;
   paneCount: number;
   isPinned: boolean;
+  // region CAC favorite sessions
+  isFavorite: boolean;
+  // endregion CAC
   isHidden: boolean;
   onClose: () => void;
   onOpenInCurrentPane: () => void;
   onOpenInNewTab: () => void;
   onSplitRightAndOpen: () => void;
   onTogglePin: () => void;
+  // region CAC favorite sessions
+  onToggleFavorite: () => void;
+  // endregion CAC
   onToggleHide: () => void;
 }
 
@@ -33,12 +51,18 @@ export const SessionContextMenu = ({
   sessionId,
   paneCount,
   isPinned,
+  // region CAC favorite sessions
+  isFavorite,
+  // endregion CAC
   isHidden,
   onClose,
   onOpenInCurrentPane,
   onOpenInNewTab,
   onSplitRightAndOpen,
   onTogglePin,
+  // region CAC favorite sessions
+  onToggleFavorite,
+  // endregion CAC
   onToggleHide,
 }: SessionContextMenuProps): React.JSX.Element => {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -112,6 +136,19 @@ export const SessionContextMenu = ({
         icon={isPinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
         onClick={handleClick(onTogglePin)}
       />
+      {/* region CAC favorite sessions */}
+      <MenuItem
+        label={isFavorite ? 'Unfavorite Session' : 'Favorite Session'}
+        icon={
+          isFavorite ? (
+            <StarOff className="size-4" />
+          ) : (
+            <Star className="size-4" />
+          )
+        }
+        onClick={handleClick(onToggleFavorite)}
+      />
+      {/* endregion CAC */}
       <MenuItem
         label={isHidden ? 'Unhide Session' : 'Hide Session'}
         icon={isHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}

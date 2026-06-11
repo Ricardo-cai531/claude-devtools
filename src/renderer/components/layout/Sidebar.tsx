@@ -25,11 +25,14 @@ const MAX_WIDTH = 500;
 const DEFAULT_WIDTH = 280;
 
 export const Sidebar = (): React.JSX.Element | null => {
-  const { projects, projectsLoading, fetchProjects, sidebarCollapsed } = useStore(
+  const { projects, projectsLoading, fetchProjects, loadFavoriteSessions, sidebarCollapsed } = useStore(
     useShallow((s) => ({
       projects: s.projects,
       projectsLoading: s.projectsLoading,
       fetchProjects: s.fetchProjects,
+      // region CAC favorite sessions
+      loadFavoriteSessions: s.loadFavoriteSessions,
+      // endregion CAC
       sidebarCollapsed: s.sidebarCollapsed,
     }))
   );
@@ -43,6 +46,12 @@ export const Sidebar = (): React.JSX.Element | null => {
       void fetchProjects();
     }
   }, [projects.length, projectsLoading, fetchProjects]);
+
+  // region CAC favorite sessions
+  useEffect(() => {
+    void loadFavoriteSessions();
+  }, [loadFavoriteSessions]);
+  // endregion CAC
 
   // Handle mouse move during resize
   const handleMouseMove = useCallback(

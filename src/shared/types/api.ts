@@ -10,6 +10,7 @@
 import type {
   AppConfig,
   DetectedError,
+  FavoriteSessionEntry,
   NotificationTrigger,
   TriggerTestResult,
 } from './notifications';
@@ -34,6 +35,18 @@ import type {
   SubagentDetail,
 } from '@main/types';
 import type { CliType, ProviderInfo } from './cliProvider';
+
+// region CAC favorite sessions
+export type FavoriteSessionInput = Omit<FavoriteSessionEntry, 'favoritedAt'> & {
+  favoritedAt?: number;
+};
+
+export interface FavoriteSessionIdentity {
+  sessionId: string;
+  projectId: string;
+  cliType: CliType;
+}
+// endregion CAC
 
 // =============================================================================
 // Agent Config
@@ -116,6 +129,16 @@ export interface ConfigAPI {
   pinSession: (projectId: string, sessionId: string) => Promise<void>;
   /** Unpin a session for a project */
   unpinSession: (projectId: string, sessionId: string) => Promise<void>;
+  // region CAC favorite sessions
+  /** Get app-level favorite sessions */
+  getFavoriteSessions: () => Promise<FavoriteSessionEntry[]>;
+  /** Favorite a session across projects */
+  favoriteSession: (entry: FavoriteSessionInput) => Promise<FavoriteSessionEntry>;
+  /** Unfavorite a session across projects */
+  unfavoriteSession: (identity: FavoriteSessionIdentity) => Promise<void>;
+  /** Update favorite session display metadata */
+  updateFavoriteSession: (entry: FavoriteSessionInput) => Promise<FavoriteSessionEntry>;
+  // endregion CAC
   /** Hide a session for a project */
   hideSession: (projectId: string, sessionId: string) => Promise<void>;
   /** Unhide a session for a project */

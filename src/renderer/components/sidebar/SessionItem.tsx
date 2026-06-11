@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useStore } from '@renderer/store';
 import { formatTokensCompact } from '@shared/utils/tokenFormatting';
 import { formatDistanceToNowStrict } from 'date-fns';
-import { EyeOff, MessageSquare, Pin } from 'lucide-react';
+import { EyeOff, MessageSquare, Pin, Star } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { OngoingIndicator } from '../common/OngoingIndicator';
@@ -142,19 +142,27 @@ export const SessionItem = React.memo(function SessionItem({
   const {
     openTab,
     activeProjectId,
+    selectedCliType,
     selectSession,
     paneCount,
     splitPane,
     togglePinSession,
+    favoriteSessions,
+    toggleFavoriteSession,
     toggleHideSession,
   } = useStore(
     useShallow((s) => ({
       openTab: s.openTab,
       activeProjectId: s.activeProjectId,
+      selectedCliType: s.selectedCliType,
       selectSession: s.selectSession,
       paneCount: s.paneLayout.panes.length,
       splitPane: s.splitPane,
       togglePinSession: s.togglePinSession,
+      // region CAC favorite sessions
+      favoriteSessions: s.favoriteSessions,
+      toggleFavoriteSession: s.toggleFavoriteSession,
+      // endregion CAC
       toggleHideSession: s.toggleHideSession,
     }))
   );
@@ -192,6 +200,14 @@ export const SessionItem = React.memo(function SessionItem({
   }, []);
 
   const sessionLabel = session.firstMessage?.slice(0, 50) ?? 'Session';
+  // region CAC favorite sessions
+  const isFavorite = favoriteSessions.some(
+    (favorite) =>
+      favorite.cliType === selectedCliType &&
+      favorite.projectId === activeProjectId &&
+      favorite.sessionId === session.id
+  );
+  // endregion CAC
 
   const handleOpenInCurrentPane = useCallback(() => {
     if (!activeProjectId) return;
@@ -240,6 +256,21 @@ export const SessionItem = React.memo(function SessionItem({
     }
   }, [activeProjectId, openTab, selectSession, session.id, sessionLabel, splitPane]);
 
+  // region CAC favorite sessions
+  const handleToggleFavorite = useCallback(() => {
+    if (!activeProjectId) return;
+    void toggleFavoriteSession(session, activeProjectId);
+  }, [activeProjectId, session, toggleFavoriteSession]);
+
+  const handleFavoriteControlClick = useCallback(
+    (event: React.MouseEvent | React.KeyboardEvent) => {
+      event.stopPropagation();
+      handleToggleFavorite();
+    },
+    [handleToggleFavorite]
+  );
+  // endregion CAC
+
   // Height must match SESSION_HEIGHT (48px) in DateGroupedSessions.tsx for virtual scroll
   return (
     <>
@@ -268,11 +299,32 @@ export const SessionItem = React.memo(function SessionItem({
           {isPinned && <Pin className="size-2.5 shrink-0 text-blue-400" />}
           {isHidden && <EyeOff className="size-2.5 shrink-0 text-zinc-500" />}
           <span
-            className="truncate text-[13px] font-medium leading-tight"
+            className="min-w-0 flex-1 truncate text-[13px] font-medium leading-tight"
             style={{ color: isActive ? 'var(--color-text)' : 'var(--color-text-muted)' }}
           >
             {session.firstMessage ?? 'Untitled'}
           </span>
+          {/* region CAC favorite sessions */}
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={isFavorite ? 'Unfavorite session' : 'Favorite session'}
+            title={isFavorite ? 'Unfavorite session' : 'Favorite session'}
+            onClick={handleFavoriteControlClick}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                handleFavoriteControlClick(event);
+              }
+            }}
+            className="flex size-5 shrink-0 items-center justify-center rounded transition-colors hover:bg-[var(--color-surface)]"
+            style={{ color: isFavorite ? 'rgb(251, 191, 36)' : 'var(--color-text-muted)' }}
+          >
+            <Star
+              className={isFavorite ? 'size-3.5 fill-amber-400 text-amber-400' : 'size-3.5'}
+            />
+          </span>
+          {/* endregion CAC */}
         </div>
 
         {/* Second line: message count + time + context consumption */}
@@ -313,12 +365,14 @@ export const SessionItem = React.memo(function SessionItem({
             sessionLabel={sessionLabel}
             paneCount={paneCount}
             isPinned={isPinned ?? false}
+            isFavorite={isFavorite}
             isHidden={isHidden ?? false}
             onClose={() => setContextMenu(null)}
             onOpenInCurrentPane={handleOpenInCurrentPane}
             onOpenInNewTab={handleOpenInNewTab}
             onSplitRightAndOpen={handleSplitRightAndOpen}
             onTogglePin={() => void togglePinSession(session.id)}
+            onToggleFavorite={handleToggleFavorite}
             onToggleHide={() => void toggleHideSession(session.id)}
           />,
           document.body

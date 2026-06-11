@@ -60,6 +60,9 @@ export type { ClaudeMdFileInfo } from './api';
 export type {
   AppConfig,
   DetectedError,
+  // region CAC favorite sessions
+  FavoriteSessionEntry,
+  // endregion CAC
   NotificationTrigger,
   TriggerContentType,
   TriggerMatchField,

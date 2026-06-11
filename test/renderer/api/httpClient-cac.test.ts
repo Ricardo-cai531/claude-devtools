@@ -101,6 +101,69 @@ describe('HttpAPIClient session statistics', () => {
 });
 // endregion CAC
 
+// region CAC favorite sessions
+describe('HttpAPIClient favorite sessions', () => {
+  beforeEach(() => {
+    class MockEventSource {
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor(readonly url: string) {}
+      addEventListener(): void {}
+      close(): void {}
+    }
+    vi.stubGlobal('EventSource', MockEventSource);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue('[]'),
+      })
+    );
+  });
+
+  it('requests favorite sessions from the browser HTTP endpoint', async () => {
+    const { HttpAPIClient } = await import('../../../src/renderer/api/httpClient');
+    const client = new HttpAPIClient('http://127.0.0.1:3456');
+
+    await client.config.getFavoriteSessions();
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3456/api/config/favorite-sessions',
+      expect.any(Object)
+    );
+  });
+
+  it('posts favorite session metadata to the browser HTTP endpoint', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      text: vi.fn().mockResolvedValue('{"sessionId":"s1","projectId":"p1","cliType":"codeagent","favoritedAt":123}'),
+    } as unknown as Response);
+    const { HttpAPIClient } = await import('../../../src/renderer/api/httpClient');
+    const client = new HttpAPIClient('http://127.0.0.1:3456');
+
+    await client.config.favoriteSession({
+      sessionId: 's1',
+      projectId: 'p1',
+      cliType: 'codeagent',
+      label: 'Session',
+    });
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://127.0.0.1:3456/api/config/favorite-session',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          sessionId: 's1',
+          projectId: 'p1',
+          cliType: 'codeagent',
+          label: 'Session',
+        }),
+      })
+    );
+  });
+});
+// endregion CAC
+
 // region CAC web access HTTP API parity
 describe('HttpAPIClient web support endpoints', () => {
   beforeEach(() => {

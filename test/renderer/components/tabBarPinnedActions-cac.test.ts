@@ -17,15 +17,17 @@ describe('TabBar pinned actions', () => {
     expect(tabBarSource).not.toContain('<Plus className="size-4" />');
   });
 
-  it('keeps dashboard, statistics, notifications, and more actions in order', () => {
+  it('keeps dashboard, statistics, favorites, notifications, and more actions in order', () => {
     const dashboardIndex = tabBarSource.indexOf('onClick={openDashboard}');
     const statisticsIndex = tabBarSource.indexOf('onClick={openStatisticsTab}');
+    const favoritesIndex = tabBarSource.indexOf('<FavoriteSessionsMenu />');
     const notificationsIndex = tabBarSource.indexOf('onClick={openNotificationsTab}');
     const moreMenuIndex = tabBarSource.indexOf('<MoreMenu activeTab=');
 
     expect(dashboardIndex).toBeGreaterThan(-1);
     expect(statisticsIndex).toBeGreaterThan(dashboardIndex);
-    expect(notificationsIndex).toBeGreaterThan(statisticsIndex);
+    expect(favoritesIndex).toBeGreaterThan(statisticsIndex);
+    expect(notificationsIndex).toBeGreaterThan(favoritesIndex);
     expect(moreMenuIndex).toBeGreaterThan(notificationsIndex);
   });
 
@@ -33,6 +35,10 @@ describe('TabBar pinned actions', () => {
     expect(tabBarSource).toContain('BarChart3');
     expect(tabBarSource).toContain('onClick={openStatisticsTab}');
     expect(tabBarSource).toContain('title="Open statistics"');
+  });
+
+  it('includes the favorite sessions menu action', () => {
+    expect(tabBarSource).toContain('FavoriteSessionsMenu');
   });
   // endregion CAC
 });

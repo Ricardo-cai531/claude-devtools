@@ -19,6 +19,9 @@ import { BarChart3, Bell, FolderGit2, PanelLeft, RefreshCw } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow';
 
 import { MoreMenu } from './MoreMenu';
+// region CAC favorite sessions
+import { FavoriteSessionsMenu } from './FavoriteSessionsMenu';
+// endregion CAC
 import { SortableTab } from './SortableTab';
 import { TabContextMenu } from './TabContextMenu';
 
@@ -404,6 +407,10 @@ export const TabBar = ({ paneId }: TabBarProps): React.JSX.Element => {
         >
           <BarChart3 className="size-4" />
         </button>
+        {/* endregion CAC */}
+
+        {/* region CAC favorite sessions */}
+        <FavoriteSessionsMenu />
         {/* endregion CAC */}
 
         {/* Notifications bell icon */}

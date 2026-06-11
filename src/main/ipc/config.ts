@@ -29,6 +29,8 @@ import { promisify } from 'util';
 import {
   type AppConfig,
   ConfigManager,
+  type FavoriteSessionEntry,
+  type FavoriteSessionInput,
   type NotificationTrigger,
   type TriggerContentType,
   type TriggerMatchField,
@@ -106,6 +108,13 @@ export function registerConfigHandlers(ipcMain: IpcMain): void {
   // Session pin handlers
   ipcMain.handle('config:pinSession', handlePinSession);
   ipcMain.handle('config:unpinSession', handleUnpinSession);
+
+  // region CAC favorite sessions
+  ipcMain.handle('config:getFavoriteSessions', handleGetFavoriteSessions);
+  ipcMain.handle('config:favoriteSession', handleFavoriteSession);
+  ipcMain.handle('config:unfavoriteSession', handleUnfavoriteSession);
+  ipcMain.handle('config:updateFavoriteSession', handleUpdateFavoriteSession);
+  // endregion CAC
 
   // Session hide handlers
   ipcMain.handle('config:hideSession', handleHideSession);
@@ -564,6 +573,83 @@ async function handleUnpinSession(
     return { success: false, error: getErrorMessage(error) };
   }
 }
+
+// region CAC favorite sessions
+async function handleGetFavoriteSessions(): Promise<ConfigResult<FavoriteSessionEntry[]>> {
+  try {
+    return { success: true, data: configManager.getFavoriteSessions() };
+  } catch (error) {
+    logger.error('Error in config:getFavoriteSessions:', error);
+    return { success: false, error: getErrorMessage(error) };
+  }
+}
+
+async function handleFavoriteSession(
+  _event: IpcMainInvokeEvent,
+  entry: FavoriteSessionInput
+): Promise<ConfigResult<FavoriteSessionEntry>> {
+  try {
+    const validation = validateFavoriteSessionInput(entry);
+    if (validation) return { success: false, error: validation };
+
+    return { success: true, data: configManager.favoriteSession(entry) };
+  } catch (error) {
+    logger.error('Error in config:favoriteSession:', error);
+    return { success: false, error: getErrorMessage(error) };
+  }
+}
+
+async function handleUnfavoriteSession(
+  _event: IpcMainInvokeEvent,
+  identity: FavoriteSessionInput
+): Promise<ConfigResult> {
+  try {
+    const validation = validateFavoriteSessionInput(identity);
+    if (validation) return { success: false, error: validation };
+
+    configManager.unfavoriteSession(identity);
+    return { success: true };
+  } catch (error) {
+    logger.error('Error in config:unfavoriteSession:', error);
+    return { success: false, error: getErrorMessage(error) };
+  }
+}
+
+async function handleUpdateFavoriteSession(
+  _event: IpcMainInvokeEvent,
+  entry: FavoriteSessionInput
+): Promise<ConfigResult<FavoriteSessionEntry>> {
+  try {
+    const validation = validateFavoriteSessionInput(entry);
+    if (validation) return { success: false, error: validation };
+
+    return { success: true, data: configManager.updateFavoriteSession(entry) };
+  } catch (error) {
+    logger.error('Error in config:updateFavoriteSession:', error);
+    return { success: false, error: getErrorMessage(error) };
+  }
+}
+
+function validateFavoriteSessionInput(entry: unknown): string | null {
+  if (!entry || typeof entry !== 'object') {
+    return 'Favorite session entry is required';
+  }
+  const candidate = entry as Partial<FavoriteSessionInput>;
+  if (!candidate.projectId || typeof candidate.projectId !== 'string') {
+    return 'Project ID is required and must be a string';
+  }
+  if (!candidate.sessionId || typeof candidate.sessionId !== 'string') {
+    return 'Session ID is required and must be a string';
+  }
+  if (
+    candidate.cliType !== 'claude-code' &&
+    candidate.cliType !== 'codeagent'
+  ) {
+    return 'CLI provider is required and must be valid';
+  }
+  return null;
+}
+// endregion CAC
 
 /**
  * Handler for 'config:openInEditor' - Opens the config JSON file in an external editor.
@@ -1074,6 +1160,12 @@ export function removeConfigHandlers(ipcMain: IpcMain): void {
   ipcMain.removeHandler('config:testTrigger');
   ipcMain.removeHandler('config:pinSession');
   ipcMain.removeHandler('config:unpinSession');
+  // region CAC favorite sessions
+  ipcMain.removeHandler('config:getFavoriteSessions');
+  ipcMain.removeHandler('config:favoriteSession');
+  ipcMain.removeHandler('config:unfavoriteSession');
+  ipcMain.removeHandler('config:updateFavoriteSession');
+  // endregion CAC
   ipcMain.removeHandler('config:hideSession');
   ipcMain.removeHandler('config:unhideSession');
   ipcMain.removeHandler('config:hideSessions');

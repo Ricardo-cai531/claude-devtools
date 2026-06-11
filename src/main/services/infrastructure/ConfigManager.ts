@@ -23,6 +23,7 @@ import { DEFAULT_TRIGGERS, TriggerManager } from './TriggerManager';
 
 import type { TriggerColor } from '@shared/constants/triggerColors';
 import type { SshConnectionProfile } from '@shared/types/api';
+import type { CliType } from '@shared/types/cliProvider';
 
 const logger = createLogger('Service:ConfigManager');
 
@@ -200,7 +201,35 @@ export interface DisplayConfig {
 export interface SessionsConfig {
   pinnedSessions: Record<string, { sessionId: string; pinnedAt: number }[]>;
   hiddenSessions: Record<string, { sessionId: string; hiddenAt: number }[]>;
+  // region CAC favorite sessions
+  favoriteSessions: FavoriteSessionEntry[];
+  // endregion CAC
 }
+
+// region CAC favorite sessions
+export interface FavoriteSessionEntry {
+  sessionId: string;
+  projectId: string;
+  cliType: CliType;
+  favoritedAt: number;
+  label?: string;
+  projectPath?: string;
+  projectName?: string;
+  createdAt?: number;
+  updatedAt?: number;
+  unavailable?: boolean;
+}
+
+export type FavoriteSessionInput = Omit<FavoriteSessionEntry, 'favoritedAt'> & {
+  favoritedAt?: number;
+};
+
+export interface FavoriteSessionIdentity {
+  sessionId: string;
+  projectId: string;
+  cliType: CliType;
+}
+// endregion CAC
 
 export interface SshPersistConfig {
   lastConnection: {
@@ -270,6 +299,9 @@ const DEFAULT_CONFIG: AppConfig = {
   sessions: {
     pinnedSessions: {},
     hiddenSessions: {},
+    // region CAC favorite sessions
+    favoriteSessions: [],
+    // endregion CAC
   },
   ssh: {
     lastConnection: null,
@@ -820,6 +852,69 @@ export class ConfigManager {
 
     this.saveConfig();
   }
+
+  // region CAC favorite sessions
+  // ===========================================================================
+  // Favorite Session Management
+  // ===========================================================================
+
+  getFavoriteSessions(): FavoriteSessionEntry[] {
+    return [...this.config.sessions.favoriteSessions];
+  }
+
+  favoriteSession(entry: FavoriteSessionInput): FavoriteSessionEntry {
+    const favorite: FavoriteSessionEntry = {
+      ...entry,
+      favoritedAt: entry.favoritedAt ?? Date.now(),
+    };
+    const withoutExisting = this.config.sessions.favoriteSessions.filter(
+      (item) => !this.isSameFavoriteSession(item, favorite)
+    );
+
+    this.config.sessions.favoriteSessions = [favorite, ...withoutExisting];
+    this.saveConfig();
+    return favorite;
+  }
+
+  unfavoriteSession(identity: FavoriteSessionIdentity): void {
+    const nextFavorites = this.config.sessions.favoriteSessions.filter(
+      (item) => !this.isSameFavoriteSession(item, identity)
+    );
+    if (nextFavorites.length === this.config.sessions.favoriteSessions.length) {
+      return;
+    }
+
+    this.config.sessions.favoriteSessions = nextFavorites;
+    this.saveConfig();
+  }
+
+  updateFavoriteSession(entry: FavoriteSessionInput): FavoriteSessionEntry {
+    const existing = this.config.sessions.favoriteSessions.find((item) =>
+      this.isSameFavoriteSession(item, entry)
+    );
+    const favorite: FavoriteSessionEntry = {
+      ...existing,
+      ...entry,
+      favoritedAt: existing?.favoritedAt ?? entry.favoritedAt ?? Date.now(),
+    };
+    const withoutExisting = this.config.sessions.favoriteSessions.filter(
+      (item) => !this.isSameFavoriteSession(item, favorite)
+    );
+
+    this.config.sessions.favoriteSessions = [favorite, ...withoutExisting].sort(
+      (a, b) => b.favoritedAt - a.favoritedAt
+    );
+    this.saveConfig();
+    return favorite;
+  }
+
+  private isSameFavoriteSession(
+    a: FavoriteSessionIdentity,
+    b: FavoriteSessionIdentity
+  ): boolean {
+    return a.cliType === b.cliType && a.projectId === b.projectId && a.sessionId === b.sessionId;
+  }
+  // endregion CAC
 
   // ===========================================================================
   // Session Hide Management

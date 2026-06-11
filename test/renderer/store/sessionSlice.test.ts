@@ -366,4 +366,81 @@ describe('sessionSlice', () => {
       expect(store.getState().sessionDetail?.session.id).toBe('session-2');
     });
   });
+
+  // region CAC favorite sessions
+  describe('favorite sessions', () => {
+    const session = {
+      id: 'session-1',
+      projectId: 'project-1',
+      projectPath: 'D:/project/demo',
+      createdAt: 1_700_000_000_000,
+      updatedAt: 1_700_000_001_000,
+      firstMessage: 'Investigate favorite sessions',
+      hasSubagents: false,
+      messageCount: 3,
+    };
+
+    it('optimistically favorites a session and preserves pinned state', async () => {
+      store.setState({
+        selectedCliType: 'codeagent',
+        selectedProjectId: 'project-1',
+        pinnedSessionIds: ['session-1'],
+      });
+      mockAPI.config.favoriteSession.mockResolvedValue({
+        sessionId: 'session-1',
+        projectId: 'project-1',
+        cliType: 'codeagent',
+        favoritedAt: 123,
+        label: 'Investigate favorite sessions',
+      });
+
+      await store.getState().toggleFavoriteSession(session as never);
+
+      expect(mockAPI.config.favoriteSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: 'session-1',
+          projectId: 'project-1',
+          cliType: 'codeagent',
+        })
+      );
+      expect(store.getState().favoriteSessions).toEqual([
+        expect.objectContaining({ sessionId: 'session-1', favoritedAt: 123 }),
+      ]);
+      expect(store.getState().pinnedSessionIds).toEqual(['session-1']);
+    });
+
+    it('rolls back favorite state when persistence fails', async () => {
+      store.setState({ selectedCliType: 'claude-code', selectedProjectId: 'project-1' });
+      mockAPI.config.favoriteSession.mockRejectedValue(new Error('disk full'));
+
+      await store.getState().toggleFavoriteSession(session as never);
+
+      expect(store.getState().favoriteSessions).toEqual([]);
+    });
+
+    it('opens a favorite session through the tab workflow', () => {
+      const favorite = {
+        sessionId: 'session-1',
+        projectId: 'project-1',
+        cliType: 'claude-code' as const,
+        favoritedAt: 123,
+        label: 'Favorite session',
+      };
+      mockAPI.getSessionDetail.mockResolvedValue(null);
+
+      store.getState().openFavoriteSession(favorite);
+
+      expect(store.getState().selectedProjectId).toBe('project-1');
+      expect(store.getState().selectedSessionId).toBe('session-1');
+      expect(store.getState().openTabs[0]).toEqual(
+        expect.objectContaining({
+          type: 'session',
+          sessionId: 'session-1',
+          projectId: 'project-1',
+          label: 'Favorite session',
+        })
+      );
+    });
+  });
+  // endregion CAC
 });

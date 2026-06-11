@@ -68,6 +68,20 @@ export const CONFIG_PIN_SESSION = 'config:pinSession';
 /** Unpin a session */
 export const CONFIG_UNPIN_SESSION = 'config:unpinSession';
 
+// region CAC favorite sessions
+/** List favorite sessions */
+export const CONFIG_GET_FAVORITE_SESSIONS = 'config:getFavoriteSessions';
+
+/** Favorite a session */
+export const CONFIG_FAVORITE_SESSION = 'config:favoriteSession';
+
+/** Unfavorite a session */
+export const CONFIG_UNFAVORITE_SESSION = 'config:unfavoriteSession';
+
+/** Update favorite session metadata */
+export const CONFIG_UPDATE_FAVORITE_SESSION = 'config:updateFavoriteSession';
+// endregion CAC
+
 /** Hide a session */
 export const CONFIG_HIDE_SESSION = 'config:hideSession';
 

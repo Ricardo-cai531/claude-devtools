@@ -32,6 +32,8 @@ import { validateConfigUpdatePayload } from '../ipc/configValidation';
 import { validateTriggerId } from '../ipc/guards';
 import {
   ConfigManager,
+  type FavoriteSessionEntry,
+  type FavoriteSessionInput,
   type NotificationTrigger,
   type TriggerContentType,
   type TriggerMatchField,
@@ -59,6 +61,25 @@ interface ConfigResult<T = void> {
   data?: T;
   error?: string;
 }
+
+// region CAC favorite sessions
+function validateFavoriteSessionInput(entry: unknown): string | null {
+  if (!entry || typeof entry !== 'object') {
+    return 'Favorite session entry is required';
+  }
+  const candidate = entry as Partial<FavoriteSessionInput>;
+  if (!candidate.projectId || typeof candidate.projectId !== 'string') {
+    return 'Project ID is required and must be a string';
+  }
+  if (!candidate.sessionId || typeof candidate.sessionId !== 'string') {
+    return 'Session ID is required and must be a string';
+  }
+  if (candidate.cliType !== 'claude-code' && candidate.cliType !== 'codeagent') {
+    return 'CLI provider is required and must be valid';
+  }
+  return null;
+}
+// endregion CAC
 
 // region CAC web folder configuration
 function normalizePathInput(input: unknown): string | null {
@@ -443,6 +464,63 @@ export function registerConfigRoutes(app: FastifyInstance): void {
       }
     }
   );
+
+  // region CAC favorite sessions
+  app.get('/api/config/favorite-sessions', async (): Promise<ConfigResult<FavoriteSessionEntry[]>> => {
+    try {
+      return { success: true, data: configManager.getFavoriteSessions() };
+    } catch (error) {
+      logger.error('Error in GET /api/config/favorite-sessions:', error);
+      return { success: false, error: getErrorMessage(error) };
+    }
+  });
+
+  app.post<{ Body: FavoriteSessionInput }>(
+    '/api/config/favorite-session',
+    async (request): Promise<ConfigResult<FavoriteSessionEntry>> => {
+      try {
+        const validation = validateFavoriteSessionInput(request.body);
+        if (validation) return { success: false, error: validation };
+
+        return { success: true, data: configManager.favoriteSession(request.body) };
+      } catch (error) {
+        logger.error('Error in POST /api/config/favorite-session:', error);
+        return { success: false, error: getErrorMessage(error) };
+      }
+    }
+  );
+
+  app.post<{ Body: FavoriteSessionInput }>(
+    '/api/config/unfavorite-session',
+    async (request): Promise<ConfigResult> => {
+      try {
+        const validation = validateFavoriteSessionInput(request.body);
+        if (validation) return { success: false, error: validation };
+
+        configManager.unfavoriteSession(request.body);
+        return { success: true };
+      } catch (error) {
+        logger.error('Error in POST /api/config/unfavorite-session:', error);
+        return { success: false, error: getErrorMessage(error) };
+      }
+    }
+  );
+
+  app.post<{ Body: FavoriteSessionInput }>(
+    '/api/config/update-favorite-session',
+    async (request): Promise<ConfigResult<FavoriteSessionEntry>> => {
+      try {
+        const validation = validateFavoriteSessionInput(request.body);
+        if (validation) return { success: false, error: validation };
+
+        return { success: true, data: configManager.updateFavoriteSession(request.body) };
+      } catch (error) {
+        logger.error('Error in POST /api/config/update-favorite-session:', error);
+        return { success: false, error: getErrorMessage(error) };
+      }
+    }
+  );
+  // endregion CAC
 
   // Hide session
   app.post<{ Body: { projectId: string; sessionId: string } }>(
