@@ -13,7 +13,9 @@
  * Union type of all supported CLI tool identifiers.
  * Add new CLI tools here when extending provider support.
  */
-export type CliType = 'claude-code' | 'codeagent';
+// region CAC OpenCode provider identifier
+export type CliType = 'claude-code' | 'codeagent' | 'opencode';
+// endregion CAC
 
 /** Default CLI type when none is specified */
 export const DEFAULT_CLI_TYPE: CliType = 'claude-code';

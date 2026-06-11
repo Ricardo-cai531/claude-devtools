@@ -52,6 +52,19 @@ const getWindowIconPath = (): string | undefined => {
 };
 
 const logger = createLogger('App');
+
+// region CAC suppress expected OpenCode SQLite experimental warning
+process.on('warning', (warning) => {
+  if (
+    warning.name === 'ExperimentalWarning' &&
+    warning.message.includes('SQLite is an experimental feature')
+  ) {
+    return;
+  }
+  console.warn(warning.stack ?? `${warning.name}: ${warning.message}`);
+});
+// endregion CAC
+
 // IPC channel constants (duplicated from @preload to avoid boundary violation)
 const SSH_STATUS = 'ssh:status';
 const CONTEXT_CHANGED = 'context:changed';

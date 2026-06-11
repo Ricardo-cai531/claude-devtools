@@ -16,6 +16,7 @@ import { coercePageLimit, validateProjectId, validateSessionId } from '../ipc/gu
 // region CAC web session history loading
 import { DataCache } from '../services/infrastructure/DataCache';
 // endregion CAC
+import { openCodeSessionStoreCac } from '../services/opencode/OpenCodeSessionStore-cac';
 
 // region CAC provider-aware HTTP cliType selection
 import { extractCliType } from './cliTypeHelpers-cac';
@@ -214,13 +215,16 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
 
         // Resolve subagents
         // region CAC provider-aware HTTP cliType selection
-        const subagents = await services.subagentResolver.resolveSubagents(
-          safeProjectId,
-          safeSessionId,
-          parsedSession.taskCalls,
-          parsedSession.messages,
-          cliType
-        );
+        const subagents =
+          cliType === 'opencode'
+            ? await openCodeSessionStoreCac.listChildProcesses(safeProjectId, safeSessionId)
+            : await services.subagentResolver.resolveSubagents(
+                safeProjectId,
+                safeSessionId,
+                parsedSession.taskCalls,
+                parsedSession.messages,
+                cliType
+              );
         // endregion CAC
         session.hasSubagents = subagents.length > 0;
 
@@ -271,13 +275,16 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           cliType
         );
 
-        const subagents = await services.subagentResolver.resolveSubagents(
-          safeProjectId,
-          safeSessionId,
-          parsedSession.taskCalls,
-          parsedSession.messages,
-          cliType
-        );
+        const subagents =
+          cliType === 'opencode'
+            ? await openCodeSessionStoreCac.listChildProcesses(safeProjectId, safeSessionId)
+            : await services.subagentResolver.resolveSubagents(
+                safeProjectId,
+                safeSessionId,
+                parsedSession.taskCalls,
+                parsedSession.messages,
+                cliType
+              );
 
         const groups = services.chunkBuilder.buildGroups(parsedSession.messages, subagents);
         return groups;
@@ -376,13 +383,16 @@ export function registerSessionRoutes(app: FastifyInstance, services: HttpServic
           );
           // endregion CAC
           // region CAC provider-aware HTTP cliType selection
-          const subagents = await services.subagentResolver.resolveSubagents(
-            safeProjectId,
-            safeSessionId,
-            parsedSession.taskCalls,
-            parsedSession.messages,
-            cliType
-          );
+          const subagents =
+            cliType === 'opencode'
+              ? await openCodeSessionStoreCac.listChildProcesses(safeProjectId, safeSessionId)
+              : await services.subagentResolver.resolveSubagents(
+                  safeProjectId,
+                  safeSessionId,
+                  parsedSession.taskCalls,
+                  parsedSession.messages,
+                  cliType
+                );
           // endregion CAC
 
           detail = services.chunkBuilder.buildSessionDetail(

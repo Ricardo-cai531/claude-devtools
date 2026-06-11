@@ -14,6 +14,7 @@ import { createLogger } from '@shared/utils/logger';
 import { type IpcMain, type IpcMainInvokeEvent } from 'electron';
 
 import { DataCache } from '../services';
+import { openCodeSessionStoreCac } from '../services/opencode/OpenCodeSessionStore-cac';
 import {
   type ConversationGroup,
   type PaginatedSessionsResult,
@@ -298,13 +299,16 @@ async function handleGetSessionDetail(
       );
 
       // Resolve subagents
-      const subagents = await subagentResolver.resolveSubagents(
-        safeProjectId,
-        safeSessionId,
-        parsedSession.taskCalls,
-        parsedSession.messages,
-        effectiveCliType
-      );
+      const subagents =
+        effectiveCliType === 'opencode'
+          ? await openCodeSessionStoreCac.listChildProcesses(safeProjectId, safeSessionId)
+          : await subagentResolver.resolveSubagents(
+              safeProjectId,
+              safeSessionId,
+              parsedSession.taskCalls,
+              parsedSession.messages,
+              effectiveCliType
+            );
       session.hasSubagents = subagents.length > 0;
 
       // Build session detail with chunks
@@ -368,13 +372,16 @@ async function handleGetSessionGroups(
     );
 
     // Resolve subagents
-    const subagents = await subagentResolver.resolveSubagents(
-      safeProjectId,
-      safeSessionId,
-      parsedSession.taskCalls,
-      parsedSession.messages,
-      effectiveCliType
-    );
+    const subagents =
+      effectiveCliType === 'opencode'
+        ? await openCodeSessionStoreCac.listChildProcesses(safeProjectId, safeSessionId)
+        : await subagentResolver.resolveSubagents(
+            safeProjectId,
+            safeSessionId,
+            parsedSession.taskCalls,
+            parsedSession.messages,
+            effectiveCliType
+          );
 
     // Build conversation groups using the new API
     const groups = chunkBuilder.buildGroups(parsedSession.messages, subagents);

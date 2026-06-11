@@ -5,15 +5,18 @@
  * Displays the current provider's displayName.
  */
 
+import { useEffect, useState } from 'react';
+
 import { useStore } from '@renderer/store';
 import { DEFAULT_CLI_TYPE } from '@shared/types';
+import { getCacCliProviderDisplayName } from '@shared/utils/cliProviderDisplay-cac';
 import type { CliType } from '@shared/types';
-import { useEffect, useState } from 'react';
 
 // region CAC web runtime UI initialization
 const FALLBACK_PROVIDERS = [
   { id: 'claude-code' as CliType, displayName: 'Claude Code' },
   { id: 'codeagent' as CliType, displayName: 'CodeAgent' },
+  { id: 'opencode' as CliType, displayName: 'OpenCode' },
 ];
 // endregion CAC
 
@@ -39,7 +42,7 @@ export function CliSelector() {
   const providers = availableProviders.length > 0 ? availableProviders : FALLBACK_PROVIDERS;
   const currentProvider = providers.find((p) => p.id === selectedCliType);
   // endregion CAC
-  const displayName = currentProvider?.displayName ?? 'Claude Code';
+  const displayName = currentProvider?.displayName ?? getCacCliProviderDisplayName(selectedCliType);
 
   const handleSelect = (cliType: CliType) => {
     setSelectedCliType(cliType);

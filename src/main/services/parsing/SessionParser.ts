@@ -26,6 +26,7 @@ import type { CliType } from '@shared/types';
 import * as path from 'path';
 
 import { type ProjectScanner } from '../discovery/ProjectScanner';
+import { openCodeSessionStoreCac } from '../opencode/OpenCodeSessionStore-cac';
 
 /**
  * Result of parsing a session file.
@@ -75,6 +76,10 @@ export class SessionParser {
     sessionId: string,
     cliType?: CliType
   ): Promise<ParsedSession> {
+    if (cliType === 'opencode') {
+      const messages = await openCodeSessionStoreCac.getParsedMessages(projectId, sessionId);
+      return this.processMessages(messages);
+    }
     const sessionPath = this.projectScanner.getSessionPath(projectId, sessionId, cliType);
     // region CAC provider-aware JSONL parsing
     return this.parseSessionFile(sessionPath, cliType);

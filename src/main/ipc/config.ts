@@ -643,7 +643,8 @@ function validateFavoriteSessionInput(entry: unknown): string | null {
   }
   if (
     candidate.cliType !== 'claude-code' &&
-    candidate.cliType !== 'codeagent'
+    candidate.cliType !== 'codeagent' &&
+    candidate.cliType !== 'opencode'
   ) {
     return 'CLI provider is required and must be valid';
   }

@@ -20,7 +20,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { MoreMenu } from './MoreMenu';
 // region CAC favorite sessions
-import { FavoriteSessionsMenu } from './FavoriteSessionsMenu';
+import { FavoriteSessionsMenu } from './FavoriteSessionsMenu-cac';
 // endregion CAC
 import { SortableTab } from './SortableTab';
 import { TabContextMenu } from './TabContextMenu';

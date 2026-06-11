@@ -74,7 +74,11 @@ function validateFavoriteSessionInput(entry: unknown): string | null {
   if (!candidate.sessionId || typeof candidate.sessionId !== 'string') {
     return 'Session ID is required and must be a string';
   }
-  if (candidate.cliType !== 'claude-code' && candidate.cliType !== 'codeagent') {
+  if (
+    candidate.cliType !== 'claude-code' &&
+    candidate.cliType !== 'codeagent' &&
+    candidate.cliType !== 'opencode'
+  ) {
     return 'CLI provider is required and must be valid';
   }
   return null;

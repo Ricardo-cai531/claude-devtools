@@ -47,6 +47,7 @@ import * as path from 'path';
 
 import { providerRegistry } from '../providers';
 import { LocalFileSystemProvider } from '../infrastructure/LocalFileSystemProvider';
+import { openCodeSessionStoreCac } from '../opencode/OpenCodeSessionStore-cac';
 
 import { ProjectPathResolver } from './ProjectPathResolver';
 import { SessionContentFilter } from './SessionContentFilter';
@@ -157,6 +158,9 @@ export class ProjectScanner {
    */
   async scan(cliType?: CliType): Promise<Project[]> {
     const effectiveCliType = cliType ?? this.cliType;
+    if (effectiveCliType === 'opencode') {
+      return openCodeSessionStoreCac.listProjects();
+    }
     const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
     const startedAt = Date.now();
     try {
@@ -218,6 +222,10 @@ export class ProjectScanner {
   async scanWithWorktreeGrouping(cliType?: CliType): Promise<RepositoryGroup[]> {
     try {
       const effectiveCliType = cliType ?? this.cliType;
+      if (effectiveCliType === 'opencode') {
+        const projects = await openCodeSessionStoreCac.listProjects();
+        return this.worktreeGrouper.groupByRepository(projects, this.resolveProjectsDir(effectiveCliType));
+      }
       const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
 
       // 1. Scan all projects using existing logic
@@ -427,6 +435,9 @@ export class ProjectScanner {
    * Handles composite IDs by scanning the base directory and finding the matching subproject.
    */
   async getProject(projectId: string, cliType?: CliType): Promise<Project | null> {
+    if ((cliType ?? this.cliType) === 'opencode') {
+      return openCodeSessionStoreCac.getProject(projectId);
+    }
     const effectiveProjectsDir = this.resolveProjectsDir(cliType);
     const baseDir = extractBaseDir(projectId);
     const projectPath = path.join(effectiveProjectsDir, baseDir);
@@ -458,6 +469,9 @@ export class ProjectScanner {
    */
   async listSessions(projectId: string, cliType?: CliType): Promise<Session[]> {
     try {
+      if ((cliType ?? this.cliType) === 'opencode') {
+        return openCodeSessionStoreCac.listSessions(projectId);
+      }
       const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const baseDir = extractBaseDir(projectId);
       const projectPath = path.join(effectiveProjectsDir, baseDir);
@@ -548,6 +562,9 @@ export class ProjectScanner {
   ): Promise<PaginatedSessionsResult> {
     const startedAt = Date.now();
     try {
+      if ((cliType ?? this.cliType) === 'opencode') {
+        return openCodeSessionStoreCac.listSessionsPaginated(projectId, cursor, limit);
+      }
       const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const includeTotalCount = options?.includeTotalCount ?? false;
       const prefilterAll = options?.prefilterAll ?? false;
@@ -976,6 +993,9 @@ export class ProjectScanner {
    * Gets a single session's metadata.
    */
   async getSession(projectId: string, sessionId: string, cliType?: CliType): Promise<Session | null> {
+    if ((cliType ?? this.cliType) === 'opencode') {
+      return openCodeSessionStoreCac.getSession(projectId, sessionId);
+    }
     const filePath = this.getSessionPath(projectId, sessionId, cliType);
 
     if (!(await this.fsProvider.exists(filePath))) {
@@ -1011,6 +1031,9 @@ export class ProjectScanner {
     options?: SessionsByIdsOptions,
     cliType?: CliType
   ): Promise<Session | null> {
+    if ((cliType ?? this.cliType) === 'opencode') {
+      return openCodeSessionStoreCac.getSession(projectId, sessionId);
+    }
     const filePath = this.getSessionPath(projectId, sessionId, cliType);
 
     if (!(await this.fsProvider.exists(filePath))) {
@@ -1070,6 +1093,9 @@ export class ProjectScanner {
    * @param cliType - Optional CLI type (unused, for API consistency)
    */
   getSessionPath(projectId: string, sessionId: string, cliType?: CliType): string {
+    if ((cliType ?? this.cliType) === 'opencode') {
+      return openCodeSessionStoreCac.getVirtualSessionPath(projectId, sessionId);
+    }
     return buildSessionPath(this.resolveProjectsDir(cliType), projectId, sessionId);
   }
 
@@ -1332,6 +1358,10 @@ export class ProjectScanner {
   async findSessionById(sessionId: string, cliType?: CliType): Promise<FindSessionByIdResult> {
     try {
       const effectiveCliType = cliType ?? this.cliType;
+      if (effectiveCliType === 'opencode') {
+        const found = await openCodeSessionStoreCac.findSessionById(sessionId);
+        return found ? { found: true, projectId: found.projectId, session: found.session } : { found: false };
+      }
       const effectiveProjectsDir = this.resolveProjectsDir(effectiveCliType);
       const entries = await this.fsProvider.readdir(effectiveProjectsDir).catch(() => []);
       const projectDirs = entries.filter(
@@ -1387,8 +1417,12 @@ export class ProjectScanner {
   ): Promise<FindSessionsByPartialIdResult> {
     const maxResults = 50; // Fixed limit for partial ID search
     try {
-      const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const effectiveCliType = cliType ?? this.cliType;
+      if (effectiveCliType === 'opencode') {
+        const results = await openCodeSessionStoreCac.findSessionsByPartialId(fragment, maxResults);
+        return { found: results.length > 0, results };
+      }
+      const effectiveProjectsDir = this.resolveProjectsDir(cliType);
       const lowerFragment = fragment.toLowerCase();
       const entries = await this.fsProvider.readdir(effectiveProjectsDir).catch(() => []);
       const projectDirs = entries.filter(

@@ -13,6 +13,9 @@ import {
 } from '../../../../src/main/services/providers/ProviderRegistry';
 import { ClaudeCodeProvider } from '../../../../src/main/services/providers/ClaudeCodeProvider';
 import { CodeAgentProvider } from '../../../../src/main/services/providers/CodeAgentProvider';
+// region CAC OpenCode provider assertions
+import { OpenCodeProvider } from '../../../../src/main/services/providers/OpenCodeProvider-cac';
+// endregion CAC
 import type { CliProvider } from '../../../../src/main/types/cliProvider';
 import type { CliType } from '../../../../src/shared/types';
 
@@ -58,22 +61,31 @@ describe('ProviderRegistry', () => {
       expect(providerRegistry.has('codeagent')).toBe(true);
     });
 
+    // region CAC OpenCode provider registry coverage
+    it('should have opencode provider registered (from setup.ts)', () => {
+      expect(providerRegistry.has('opencode')).toBe(true);
+    });
+    // endregion CAC
+
     it('should return claude-code as default', () => {
       const defaultProvider = providerRegistry.getDefault();
       expect(defaultProvider.id).toBe('claude-code');
     });
 
-    it('should return both providers from getAll', () => {
+    it('should return all built-in providers from getAll', () => {
       const all = providerRegistry.getAll();
-      expect(all).toHaveLength(2);
+      expect(all).toHaveLength(3);
       const ids = all.map((p) => p.id);
       expect(ids).toContain('claude-code');
       expect(ids).toContain('codeagent');
+      // region CAC OpenCode provider registry coverage
+      expect(ids).toContain('opencode');
+      // endregion CAC
     });
 
     it('should return provider infos for IPC', () => {
       const infos = providerRegistry.getProviderInfos();
-      expect(infos).toHaveLength(2);
+      expect(infos).toHaveLength(3);
       expect(infos[0]).toHaveProperty('id');
       expect(infos[0]).toHaveProperty('displayName');
       // Should NOT have methods
@@ -99,7 +111,10 @@ describe('ProviderRegistry', () => {
       const registry = new ProviderRegistryImpl();
       registry.register(createMockProvider('claude-code', 'Claude Code'));
       registry.register(createMockProvider('codeagent', 'CodeAgent'));
-      expect(registry.getAll()).toHaveLength(2);
+      // region CAC OpenCode provider registry coverage
+      registry.register(createMockProvider('opencode', 'OpenCode'));
+      // endregion CAC
+      expect(registry.getAll()).toHaveLength(3);
     });
 
     it('should throw on duplicate registration', () => {
@@ -147,10 +162,16 @@ describe('ProviderRegistry', () => {
       const registry = new ProviderRegistryImpl();
       registry.register(createMockProvider('claude-code', 'Claude Code'));
       registry.register(createMockProvider('codeagent', 'CodeAgent'));
+      // region CAC OpenCode provider registry coverage
+      registry.register(createMockProvider('opencode', 'OpenCode'));
+      // endregion CAC
       const infos = registry.getProviderInfos();
       expect(infos).toEqual([
         { id: 'claude-code', displayName: 'Claude Code' },
         { id: 'codeagent', displayName: 'CodeAgent' },
+        // region CAC OpenCode provider registry coverage
+        { id: 'opencode', displayName: 'OpenCode' },
+        // endregion CAC
       ]);
     });
   });
@@ -169,5 +190,14 @@ describe('ProviderRegistry', () => {
       expect(provider.id).toBe('codeagent');
       expect(provider.displayName).toBe('CodeAgent');
     });
+
+    // region CAC OpenCode provider registry coverage
+    it('should return OpenCodeProvider instance for opencode', () => {
+      const provider = providerRegistry.get('opencode');
+      expect(provider).toBeInstanceOf(OpenCodeProvider);
+      expect(provider.id).toBe('opencode');
+      expect(provider.displayName).toBe('OpenCode');
+    });
+    // endregion CAC
   });
 });

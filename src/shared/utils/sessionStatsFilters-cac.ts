@@ -17,7 +17,7 @@ const VALID_PRESETS = new Set<SessionStatsRangePreset>([
   'all',
 ]);
 
-const VALID_CLI_TYPES = new Set<CliType>(['claude-code', 'codeagent']);
+const VALID_CLI_TYPES = new Set<CliType>(['claude-code', 'codeagent', 'opencode']);
 
 function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());

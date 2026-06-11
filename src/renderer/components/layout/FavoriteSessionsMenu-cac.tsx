@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useStore } from '@renderer/store';
+import { getCacCliProviderDisplayName } from '@shared/utils/cliProviderDisplay-cac';
 import { Clock, ExternalLink, Loader2, Star, Trash2, X } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
@@ -225,7 +226,7 @@ export const FavoriteSessionsMenu = (): React.JSX.Element => {
                     <span className="block truncate text-sm font-medium">{favoriteTitle(favorite)}</span>
                     <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
                       <span className="truncate">{favoriteProjectLabel(favorite)}</span>
-                      <span>{favorite.cliType === 'codeagent' ? 'CodeAgent' : 'Claude Code'}</span>
+                      <span>{getCacCliProviderDisplayName(favorite.cliType)}</span>
                       <Clock className="size-3 shrink-0" />
                       <span className="shrink-0">{formatFavoriteTime(favorite.favoritedAt)}</span>
                       {favorite.unavailable && <span className="shrink-0 text-red-400">Unavailable</span>}

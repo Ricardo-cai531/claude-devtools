@@ -5,6 +5,7 @@ import { useTabUI } from '@renderer/hooks/useTabUI';
 import { useStore } from '@renderer/store';
 import { enhanceAIGroup, type PrecedingSlashInfo } from '@renderer/utils/aiGroupEnhancer';
 import { extractSlashInfo, isCommandContent } from '@shared/utils/contentSanitizer';
+import { getCacCliProviderAgentName } from '@shared/utils/cliProviderDisplay-cac';
 import { getModelColorClass } from '@shared/utils/modelParser';
 import { estimateTokens } from '@shared/utils/tokenFormatting';
 import { format } from 'date-fns';
@@ -79,7 +80,7 @@ function formatDuration(ms: number): string {
 
 // region CAC provider-specific agent display label
 function getAgentDisplayName(cliType: string): string {
-  return cliType === 'codeagent' ? 'CodeAgent' : 'Claude';
+  return getCacCliProviderAgentName(cliType);
 }
 // endregion CAC
 

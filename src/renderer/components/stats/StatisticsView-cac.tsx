@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { useStore } from '@renderer/store';
-import { STATS_RANGE_OPTIONS } from '@renderer/store/slices/statsSlice-cac';
-import {
-  buildSessionStatsTrendSummary,
-  DEFAULT_SESSION_STATS_TREND_METRIC,
-  SESSION_STATS_TREND_METRICS,
-} from '@renderer/utils/sessionStatsTrend-cac';
 import {
   Activity,
   BarChart3,
@@ -21,6 +14,15 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { useStore } from '@renderer/store';
+import { STATS_RANGE_OPTIONS } from '@renderer/store/slices/statsSlice-cac';
+import {
+  buildSessionStatsTrendSummary,
+  DEFAULT_SESSION_STATS_TREND_METRIC,
+  SESSION_STATS_TREND_METRICS,
+} from '@renderer/utils/sessionStatsTrend-cac';
+import { getCacCliProviderDisplayName } from '@shared/utils/cliProviderDisplay-cac';
+
 import type {
   SessionStatsModelBreakdown,
   SessionStatsProjectBreakdown,
@@ -34,10 +36,6 @@ import type {
 } from '@renderer/utils/sessionStatsTrend-cac';
 
 type SortKey = 'tokens' | 'sessions' | 'messages' | 'tools' | 'cost';
-
-function providerName(cliType: string): string {
-  return cliType === 'codeagent' ? 'CodeAgent' : 'Claude Code';
-}
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
@@ -144,7 +142,7 @@ export function StatisticsView(): React.JSX.Element {
 
   const isEmpty =
     !sessionStatsLoading && !sessionStatsError && (sessionStats?.totals.sessions ?? 0) === 0;
-  const activeProviderName = providerName(selectedCliType);
+  const activeProviderName = getCacCliProviderDisplayName(selectedCliType);
 
   const selectRange = (preset: SessionStatsRangePreset): void => {
     if (preset === 'custom') {

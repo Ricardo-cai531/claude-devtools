@@ -144,8 +144,12 @@ export const createCliSlice: StateCreator<AppState, [], [], CliSlice> = (set, ge
     // endregion CAC
 
     // Fetch projects for the new provider
-    // This will trigger a cascade: fetchProjects -> selectProject -> fetchSessions
-    void state.fetchProjects();
+    // This will trigger a cascade once the user selects a project/repository.
+    if (state.viewMode === 'grouped') {
+      void get().fetchRepositoryGroups();
+    } else {
+      void get().fetchProjects();
+    }
 
     logger.info(`Switched CLI provider from ${previousType} to ${type}`);
   },

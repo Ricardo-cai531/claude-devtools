@@ -9,15 +9,17 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 
+import { formatDistanceToNow } from 'date-fns';
+import { Command, FolderGit2, FolderOpen, GitBranch, Search, Settings } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
+
 import { api } from '@renderer/api';
 import { useStore } from '@renderer/store';
 import { formatShortcut } from '@renderer/utils/stringUtils';
+import { getCacCliProviderDisplayName } from '@shared/utils/cliProviderDisplay-cac';
 import { createLogger } from '@shared/utils/logger';
-import { useShallow } from 'zustand/react/shallow';
 
 const logger = createLogger('Component:DashboardView');
-import { formatDistanceToNow } from 'date-fns';
-import { Command, FolderGit2, FolderOpen, GitBranch, Search, Settings } from 'lucide-react';
 
 import type { RepositoryGroup } from '@renderer/types/data';
 
@@ -136,6 +138,14 @@ function isWindowsUserPath(input: string): boolean {
 
   return hasDriveLetter && input.startsWith('\\Users\\', 2);
 }
+
+// region CAC provider-specific dashboard copy
+function getCacProviderProjectLocationHint(cliType: string): string {
+  if (cliType === 'codeagent') return '~/.cac/projects/';
+  if (cliType === 'opencode') return '$OPENCODE_DATA_DIR or OpenCode data directory';
+  return '~/.claude/projects/';
+}
+// endregion CAC
 
 const RepositoryCard = ({
   repo,
@@ -287,7 +297,7 @@ const ProjectsGrid = ({
     if (repositoryGroups.length === 0) {
       void fetchRepositoryGroups();
     }
-  }, [repositoryGroups.length, fetchRepositoryGroups]);
+  }, [fetchRepositoryGroups, repositoryGroups.length, selectedCliType]);
 
   // Filter projects based on search query
   const filteredRepos = useMemo(() => {
@@ -376,7 +386,7 @@ const ProjectsGrid = ({
 
   // region CAC web runtime UI initialization
   if (repositoryGroupsError) {
-    const providerName = selectedCliType === 'codeagent' ? 'CodeAgent' : 'Claude Code';
+    const providerName = getCacCliProviderDisplayName(selectedCliType);
     return (
       <div className="flex flex-col items-center justify-center rounded-sm border border-dashed border-border px-8 py-16">
         <div className="mb-4 flex size-12 items-center justify-center rounded-sm border border-border bg-surface-raised">
@@ -409,8 +419,8 @@ const ProjectsGrid = ({
 
   if (repositoryGroups.length === 0) {
     // region CAC web runtime UI initialization
-    const providerName = selectedCliType === 'codeagent' ? 'CodeAgent' : 'Claude Code';
-    const defaultPath = selectedCliType === 'codeagent' ? '~/.cac/projects/' : '~/.claude/projects/';
+    const providerName = getCacCliProviderDisplayName(selectedCliType);
+    const defaultPath = getCacProviderProjectLocationHint(selectedCliType);
     // endregion CAC
     return (
       <div className="flex flex-col items-center justify-center rounded-sm border border-dashed border-border px-8 py-16">
